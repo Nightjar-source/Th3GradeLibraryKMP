@@ -730,14 +730,6 @@ fun NewsSettingsModal(
                         }
 
                         Spacer(modifier = Modifier.height(10.dp))
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateContentSize()
-                            .verticalScroll(rememberScrollState())
-                    ) {
 
                     val isBatteryIgnored = remember { com.Nightjar.Th3GradeLibraryKMP.network.SyncEngine.platformActionHandler?.isBatteryOptimizationIgnored() ?: false }
                     var batteryStateIgnored by remember { mutableStateOf(isBatteryIgnored) }

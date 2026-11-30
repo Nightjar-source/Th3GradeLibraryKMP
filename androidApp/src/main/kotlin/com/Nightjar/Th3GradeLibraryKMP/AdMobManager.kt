@@ -166,40 +166,42 @@ fun AdaptiveBannerAd(
                 .padding(horizontal = 6.dp, vertical = 3.dp),
             contentAlignment = Alignment.Center
         ) {
-            AndroidView(
-                modifier = Modifier
-                    .widthIn(max = targetAdWidth.dp)
-                    .heightIn(max = maxAdHeightDp)
-                    .wrapContentHeight(),
-                factory = { ctx ->
-                AdView(ctx).apply {
-                    val adSize = if (isCompactPhone) {
-                        AdSize.BANNER // Standard phone banner: strictly 320x50dp max height
-                    } else {
-                        AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(ctx, targetAdWidth)
-                    }
-                    setAdSize(adSize)
-                    adUnitId = AdMobManager.TEST_BANNER_ID
-                    adListener = object : AdListener() {
-                        override fun onAdLoaded() {
-                            android.util.Log.d("AdMob", "Adaptive banner loaded successfully with width: $targetAdWidth dp")
-                            isAdLoaded = true
+            androidx.compose.runtime.key(targetAdWidth, isCompactPhone) {
+                AndroidView(
+                    modifier = Modifier
+                        .widthIn(max = targetAdWidth.dp)
+                        .heightIn(max = maxAdHeightDp)
+                        .wrapContentHeight(),
+                    factory = { ctx ->
+                    AdView(ctx).apply {
+                        val adSize = if (isCompactPhone) {
+                            AdSize.BANNER // Standard phone banner: strictly 320x50dp max height
+                        } else {
+                            AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(ctx, targetAdWidth)
                         }
+                        setAdSize(adSize)
+                        adUnitId = AdMobManager.TEST_BANNER_ID
+                        adListener = object : AdListener() {
+                            override fun onAdLoaded() {
+                                android.util.Log.d("AdMob", "Adaptive banner loaded successfully with width: $targetAdWidth dp")
+                                isAdLoaded = true
+                            }
 
-                        override fun onAdFailedToLoad(error: LoadAdError) {
-                            android.util.Log.e("AdMob", "Adaptive banner failed to load: ${error.message}, code: ${error.code}")
-                            isAdLoaded = false
+                            override fun onAdFailedToLoad(error: LoadAdError) {
+                                android.util.Log.e("AdMob", "Adaptive banner failed to load: ${error.message}, code: ${error.code}")
+                                isAdLoaded = false
+                            }
                         }
+                        loadAd(AdRequest.Builder().build())
                     }
-                    loadAd(AdRequest.Builder().build())
+                },
+                onRelease = { adView ->
+                    try {
+                        adView.destroy()
+                    } catch (_: Exception) {}
                 }
-            },
-            onRelease = { adView ->
-                try {
-                    adView.destroy()
-                } catch (_: Exception) {}
+            )
             }
-        )
         }
     }
 }

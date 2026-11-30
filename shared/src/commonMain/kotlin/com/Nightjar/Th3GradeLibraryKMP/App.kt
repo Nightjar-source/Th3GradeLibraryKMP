@@ -1328,13 +1328,13 @@ fun AppContent(
             androidx.compose.animation.AnimatedVisibility(
                 visible = isIslandVisible,
                 enter = slideInVertically(
-                    initialOffsetY = { -it * 2 },
-                    animationSpec = spring(dampingRatio = 0.76f, stiffness = 320f)
-                ) + fadeIn(tween(220, easing = LinearOutSlowInEasing)) + scaleIn(initialScale = 0.82f, animationSpec = spring(dampingRatio = 0.76f, stiffness = 320f)),
+                    initialOffsetY = { -it },
+                    animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
+                ) + fadeIn(tween(200, easing = LinearOutSlowInEasing)),
                 exit = slideOutVertically(
-                    targetOffsetY = { -it * 2 },
-                    animationSpec = spring(dampingRatio = 0.86f, stiffness = 360f)
-                ) + fadeOut(tween(180, easing = FastOutLinearInEasing)) + scaleOut(targetScale = 0.85f, animationSpec = spring(dampingRatio = 0.86f, stiffness = 360f))
+                    targetOffsetY = { -it },
+                    animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMedium)
+                ) + fadeOut(tween(160, easing = FastOutLinearInEasing))
             ) {
                 val islandText = activeIslandText ?: ""
 
