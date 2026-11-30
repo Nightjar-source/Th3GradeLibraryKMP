@@ -150,6 +150,65 @@ fun LibraryScreen(
                             lineHeight = 40.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        var showFirstLaunchDownloadCard by remember {
+                            mutableStateOf(!com.Nightjar.Th3GradeLibraryKMP.data.AppDataStore.getBoolean("first_launch_download_prompt_dismissed", false))
+                        }
+                        AnimatedVisibility(
+                            visible = showFirstLaunchDownloadCard,
+                            enter = fadeIn(tween(260)) + expandVertically(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)),
+                            exit = fadeOut(tween(200)) + shrinkVertically(spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMedium))
+                        ) {
+                            val platformCtx = coil3.compose.LocalPlatformContext.current
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(22.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Text(
+                                        text = "تنزيل جميع الكتب والملازم",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Text(
+                                        text = "يمكنك تحميل كافة الكتب والملازم المتوفرة الآن للعمل بدون إنترنت في أي وقت.",
+                                        fontSize = 13.sp,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Button(
+                                            onClick = {
+                                                com.Nightjar.Th3GradeLibraryKMP.data.AppDataStore.putBoolean("first_launch_download_prompt_dismissed", true)
+                                                showFirstLaunchDownloadCard = false
+                                                val allItems = com.Nightjar.Th3GradeLibraryKMP.data.AllItems.books + com.Nightjar.Th3GradeLibraryKMP.data.AllItems.notes
+                                                com.Nightjar.Th3GradeLibraryKMP.network.BookDownloadManager.downloadAll(platformCtx, allItems)
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(14.dp)
+                                        ) {
+                                            Text("تنزيل الكل الآن", fontWeight = FontWeight.Bold)
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                com.Nightjar.Th3GradeLibraryKMP.data.AppDataStore.putBoolean("first_launch_download_prompt_dismissed", true)
+                                                showFirstLaunchDownloadCard = false
+                                            },
+                                            shape = RoundedCornerShape(14.dp)
+                                        ) {
+                                            Text("لاحقاً")
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
 
                     if (isWide) {

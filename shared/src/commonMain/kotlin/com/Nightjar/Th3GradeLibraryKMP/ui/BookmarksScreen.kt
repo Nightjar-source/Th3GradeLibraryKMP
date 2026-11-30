@@ -191,8 +191,8 @@ fun BookmarksScreen(
                                     fadeInSpec = null,
                                     fadeOutSpec = null,
                                     placementSpec = spring(
-                                        dampingRatio = 0.86f,
-                                        stiffness = Spring.StiffnessMediumLow
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMedium
                                     )
                                 ),
                                 item = book,
