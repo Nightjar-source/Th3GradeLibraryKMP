@@ -2,6 +2,8 @@ package com.Nightjar.Th3GradeLibraryKMP.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.spring
@@ -59,7 +61,8 @@ fun NotificationDetailScreen(
                 sharedContentState = rememberSharedContentState(key = "news-${item.link}"),
                 animatedVisibilityScope = animatedVisibilityScope,
                 renderInOverlayDuringTransition = true,
-                boundsTransform = { _, _ -> spring(dampingRatio = 0.82f, stiffness = 280f) }
+                boundsTransform = { _, _ -> spring(dampingRatio = 0.80f, stiffness = Spring.StiffnessMediumLow) },
+                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop, Alignment.Center)
             )
         }
     } else Modifier
@@ -87,8 +90,22 @@ fun NotificationDetailScreen(
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Image Card (if image exists)
-                if (!item.imageUrl.isNullOrBlank()) {
+                // Image Cards (supports single or multiple images from imageUrl or content)
+                val rawBody = item.contentSnippet ?: ""
+                val allImageUrls = remember(item.imageUrl, rawBody) {
+                    val list = mutableListOf<String>()
+                    item.imageUrl?.split(",", ";", "\n")?.map { it.trim() }?.filter {
+                        it.startsWith("http://") || it.startsWith("https://")
+                    }?.forEach { url -> if (!list.contains(url)) list.add(url) }
+
+                    val imgRegex = Regex("""https?://[^\s"'<>]+\.(?:png|jpe?g|webp|gif)(?:\?[^\s"'<>]*)?""", RegexOption.IGNORE_CASE)
+                    imgRegex.findAll(rawBody).forEach { m ->
+                        val url = m.value.trimEnd('.', ',', ';', ')', ']')
+                        if (!list.contains(url)) list.add(url)
+                    }
+                    list
+                }
+                allImageUrls.forEach { imgUrl ->
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -103,7 +120,7 @@ fun NotificationDetailScreen(
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                     ) {
                         AsyncImage(
-                            model = item.imageUrl,
+                            model = imgUrl,
                             contentDescription = item.title,
                             modifier = Modifier
                                 .fillMaxWidth()
