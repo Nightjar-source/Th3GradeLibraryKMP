@@ -176,7 +176,7 @@ fun LibraryScreen(
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Text(
-                                        text = "يمكنك تحميل كافة الكتب والملازم المتوفرة الآن للعمل بدون إنترنت في أي وقت.",
+                                        text = "يمكنك تنزيل جميع الكتب والملازم المتوفرة الآن للعمل بدون إنترنت، أو تنزيل كل كتاب وملزمة بشكل فردي من داخل المكتبة لاحقاً.",
                                         fontSize = 13.sp,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                                     )
@@ -203,7 +203,7 @@ fun LibraryScreen(
                                             },
                                             shape = RoundedCornerShape(14.dp)
                                         ) {
-                                            Text("لاحقاً")
+                                            Text("إلغاء")
                                         }
                                     }
                                 }
