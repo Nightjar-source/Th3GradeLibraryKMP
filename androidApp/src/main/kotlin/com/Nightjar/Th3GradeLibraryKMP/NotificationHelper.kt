@@ -173,10 +173,9 @@ object NotificationHelper {
                 .setSmallIcon(R.drawable.ic_notification)
                 .setColor(android.graphics.Color.parseColor("#2563EB"))
                 .setContentTitle(cleanTitle)
-                .setContentText(cleanTitle)
                 .setStyle(
                     NotificationCompat.BigTextStyle()
-                        .setBigContentTitle(cleanTitle)
+                        .setBigContentTitle("")
                         .bigText(cleanTitle)
                 )
                 .setPriority(NotificationCompat.PRIORITY_HIGH)

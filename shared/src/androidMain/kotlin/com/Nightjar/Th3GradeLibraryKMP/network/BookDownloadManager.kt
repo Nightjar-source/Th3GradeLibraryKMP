@@ -341,7 +341,22 @@ actual object BookDownloadManager {
                 builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "إلغاء الكل", pCancel)
             }
 
-            nm.notify(NOTIFICATION_ID, builder.build())
+            val builtNotif = builder.build()
+            val finalNotif = if (isDownloading && Build.VERSION.SDK_INT >= 36) {
+                try {
+                    Notification.Builder.recoverBuilder(context, builtNotif).apply {
+                        setRequestPromotedOngoing(true)
+                        if (progress >= 0) {
+                            setShortCriticalText("$progress%")
+                        }
+                    }.build()
+                } catch (_: Throwable) {
+                    builtNotif
+                }
+            } else {
+                builtNotif
+            }
+            nm.notify(NOTIFICATION_ID, finalNotif)
 
             // Auto dismiss notification when 100% complete after 3.5 seconds
             if (progress >= 100) {
