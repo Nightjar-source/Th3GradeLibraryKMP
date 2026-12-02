@@ -701,43 +701,63 @@ actual object BookDownloadManager {
 
         scope.launch {
             try {
+                val cloudTotal = items.size.coerceAtLeast(1)
+                val alreadyDoneCount = items.count { BookStorageEngine.isDownloaded(ctx, it) && !BookStorageEngine.isUpdateAvailable(ctx, it) }
                 val undownloaded = items.filter { !BookStorageEngine.isDownloaded(ctx, it) || BookStorageEngine.isUpdateAvailable(ctx, it) }
-                val totalCount = undownloaded.size
-                if (totalCount == 0) {
-                    postActiveNotice("جميع كتب وملازم الثالث متوسط محملة بالفعل وجاهزة أوفلاين ✓", 5000L)
-                    ToastManager.showToast("جميع الكتب والملازم محملة بالفعل وجاهزة أوفلاين")
+                val pendingTotal = undownloaded.size
+                if (pendingTotal == 0) {
+                    _batchProgress.value = 1f
+                    postActiveNotice("تم تنزيل جميع الكتب والملازم المتوفرة ($cloudTotal من $cloudTotal) أوفلاين ✓", 5000L)
+                    ToastManager.showToast("تم تنزيل جميع الكتب والملازم المتوفرة ($cloudTotal) بالكامل أوفلاين")
                     _isBatchDownloading.value = false
                     stopForegroundServiceIfDone(ctx)
                     return@launch
                 }
-                var completedCount = 0
+                var doneCount = alreadyDoneCount
+                _batchProgress.value = (doneCount.toFloat() / cloudTotal.toFloat()).coerceIn(0f, 1f)
 
                 for (item in undownloaded) {
                     if (!_isBatchDownloading.value) break
                     try {
                         downloadItem(ctx, item)
-                        activeJobs[item.id]?.join()
+                        val job = activeJobs[item.id]
+                        while (job != null && job.isActive && _isBatchDownloading.value) {
+                            val itemProg = (_itemStates.value[item.id]?.progress ?: 0f).coerceIn(0f, 1f)
+                            val overall = ((doneCount.toFloat() + itemProg) / cloudTotal.toFloat()).coerceIn(0f, 1f)
+                            _batchProgress.value = overall
+                            val overallPct = (overall * 100).toInt()
+                            updateNotification(
+                                ctx,
+                                title = "تم تنزيل $doneCount من $cloudTotal ملف ($overallPct%)",
+                                text = "جاري تنزيل: ${item.title} (${(itemProg * 100).toInt()}%)",
+                                progress = overallPct
+                            )
+                            kotlinx.coroutines.delay(500)
+                        }
+                        job?.join()
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }
-                    completedCount++
-                    val pct = (completedCount.toFloat() / totalCount.toFloat()).coerceIn(0f, 1f)
+                    if (BookStorageEngine.isDownloaded(ctx, item) && !BookStorageEngine.isUpdateAvailable(ctx, item)) {
+                        doneCount++
+                    }
+                    val pct = (doneCount.toFloat() / cloudTotal.toFloat()).coerceIn(0f, 1f)
                     _batchProgress.value = pct
                     val pctInt = (pct * 100).toInt()
                     updateNotification(
                         ctx,
-                        title = "جاري تنزيل كتب وملازم الثالث متوسط الان لتكون اوف لاين بدون انترنت ..انتظر",
-                        text = "جاري التنزيل: $pctInt% (مكتمل $completedCount من $totalCount)",
+                        title = "تم تنزيل $doneCount من $cloudTotal ملف ($pctInt%)",
+                        text = if (doneCount >= cloudTotal) "تم تحميل جميع الكتب والملازم أوفلاين ✓" else "جاري التحضير للملف التالي...",
                         progress = pctInt
                     )
                 }
 
-                postActiveNotice("اكتملت جميع تنزيلات كتب وملازم الثالث متوسط بنجاح أوفلاين بدون إنترنت ✓", 5000L)
+                postActiveNotice("تم تنزيل $doneCount من $cloudTotal ملف بنجاح أوفلاين ✓", 5000L)
                 updateNotification(
                     ctx,
-                    title = "اكتملت جميع التنزيلات بنجاح",
-                    text = "جميع كتب وملازم الثالث متوسط أصبحت جاهزة الآن أوفلاين بدون إنترنت!",
-                    progress = 100
+                    title = if (doneCount >= cloudTotal) "اكتمل تنزيل الكل ($doneCount من $cloudTotal) ✓" else "توقف التنزيل ($doneCount من $cloudTotal)",
+                    text = if (doneCount >= cloudTotal) "جميع كتب وملازم السحابة جاهزة الآن أوفلاين بدون إنترنت" else "يمكنك استكمال بقية الملفات في أي وقت",
+                    progress = ((doneCount.toFloat() / cloudTotal.toFloat()) * 100).toInt()
                 )
             } finally {
                 _isBatchDownloading.value = false

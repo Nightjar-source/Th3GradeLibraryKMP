@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
  * Custom built smooth rubber band effect.
  */
 fun Modifier.elasticOverscroll(
-    maxStretchRatio: Float = 0.32f,
+    maxStretchRatio: Float = 0.72f,
     topEnabled: Boolean = true,
     bottomEnabled: Boolean = true
 ): Modifier = composed {
@@ -29,12 +29,21 @@ fun Modifier.elasticOverscroll(
     var componentHeight by remember { mutableStateOf(0f) }
     val overscrollOffset = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    val isTransitionActive = TransitionTargetTracker.isTransitionActive
+    val isNavigatingBack = com.Nightjar.Th3GradeLibraryKMP.theme.LocalIsNavigatingBack.current
 
-    // Smooth Spring physics matching Android 12+ / Material 3 Fluid Stretch
+    LaunchedEffect(isTransitionActive, isNavigatingBack) {
+        if ((isTransitionActive || isNavigatingBack) && overscrollOffset.value != 0f) {
+            TransitionTargetTracker.currentOverscrollY = 0f
+            overscrollOffset.snapTo(0f)
+        }
+    }
+
+    // Smooth Spring physics matching Android 12+ / Samsung One UI Reachability
     val springSpec = remember(isLowEnd) {
         spring<Float>(
-            dampingRatio = if (isLowEnd) Spring.DampingRatioNoBouncy else 0.75f,
-            stiffness = if (isLowEnd) Spring.StiffnessMedium else Spring.StiffnessLow
+            dampingRatio = if (isLowEnd) Spring.DampingRatioNoBouncy else 0.78f,
+            stiffness = if (isLowEnd) Spring.StiffnessMedium else Spring.StiffnessMediumLow
         )
     }
 
@@ -74,20 +83,21 @@ fun Modifier.elasticOverscroll(
                         return Offset.Zero
                     }
                     
-                    val maxReachability = 220f // Brings top content comfortably to mid-screen
-                    val maxOffset = if (componentHeight > 0) (componentHeight * maxStretchRatio).coerceIn(200f, 320f) else 240f
+                    val maxReachability = if (componentHeight > 0f) (componentHeight * 0.62f).coerceIn(260f, componentHeight * 0.75f) else 480f
+                    val maxOffset = if (componentHeight > 0f) (componentHeight * maxStretchRatio).coerceIn(280f, componentHeight * 0.75f) else 520f
                     val current = overscrollOffset.value
 
                     if (isPullingDown) {
-                        // Smoothly pull down towards mid-screen and stay there without spring rebound
-                        val newTarget = (current + available.y * 0.65f).coerceIn(0f, maxOffset)
+                        // Smoothly pull down into One UI 75% Reachability zone
+                        val newTarget = (current + available.y * 0.72f).coerceIn(0f, maxOffset)
                         scope.launch { overscrollOffset.snapTo(newTarget) }
                         return Offset(0f, available.y)
                     } else {
                         // Bottom edge rubber-band stretch
-                        val progress = (kotlin.math.abs(current) / maxOffset).coerceIn(0f, 1f)
+                        val bottomLimit = 220f
+                        val progress = (kotlin.math.abs(current) / bottomLimit).coerceIn(0f, 1f)
                         val resistance = 0.55f * (1f - progress * 0.75f)
-                        val targetOffset = (current + available.y * resistance).coerceIn(-maxOffset, 0f)
+                        val targetOffset = (current + available.y * resistance).coerceIn(-bottomLimit, 0f)
                         scope.launch { overscrollOffset.snapTo(targetOffset) }
                         return Offset(0f, available.y)
                     }
@@ -97,15 +107,10 @@ fun Modifier.elasticOverscroll(
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 val current = overscrollOffset.value
-                // When transitioning to or from PDF, reset overscroll cleanly to 0 with fluid spring
+                // When transitioning to or from PDF, reset overscroll cleanly to 0
                 if (TransitionTargetTracker.isTransitionActive) {
-                    overscrollOffset.animateTo(
-                        0f,
-                        spring(
-                            dampingRatio = 0.85f,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
-                    )
+                    TransitionTargetTracker.currentOverscrollY = 0f
+                    overscrollOffset.snapTo(0f)
                     return available
                 }
                 // Bottom edge stretch rebounds back to 0 with fluid spring.
@@ -113,13 +118,13 @@ fun Modifier.elasticOverscroll(
                     overscrollOffset.animateTo(0f, springSpec)
                     return available
                 }
-                // If pulled beyond max reachability at the top, gently settle at maxReachability with fluid spring
-                val maxReachability = 220f
+                // If pulled beyond max reachability at the top, gently settle at maxReachability (75% reachability cap)
+                val maxReachability = if (componentHeight > 0f) (componentHeight * 0.62f).coerceIn(260f, componentHeight * 0.75f) else 480f
                 if (current > maxReachability) {
                     overscrollOffset.animateTo(maxReachability, springSpec)
                     return available
                 }
-                // One UI Reachability: remains pulled down at user's release position (ينزل ولا يرتد لأعلى)
+                // One UI Reachability: remains pulled down at user's release position
                 return Velocity.Zero
             }
         }

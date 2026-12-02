@@ -69,10 +69,10 @@ class BackgroundSyncWorker(
             val now = System.currentTimeMillis()
             val timeSinceFcm = now - lastFcm
 
-            // Deliver any accumulated silent FCM news that arrived since the last scheduled alert
+            // Deliver any accumulated silent FCM news and sync RSS at the user's scheduled interval
             val pendingTitles = AppFirebaseMessagingService.getAndClearUnnotifiedNews()
             val fetchedCount = SyncEngine.fetchAndSync(forced = false)
-            if (fetchedCount <= 0 && pendingTitles.isNotEmpty()) {
+            if (pendingTitles.isNotEmpty()) {
                 val withSound = SyncEngine.appSettings.value.notificationSound
                 NotificationHelper.showNotifications(appContext, pendingTitles, pendingTitles.size, withSound)
             }

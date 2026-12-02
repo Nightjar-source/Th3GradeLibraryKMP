@@ -537,21 +537,8 @@ object SyncEngine {
         if (_syncing.value) return@withContext 0 // Sync Lock: exit immediately if a sync is already in progress
         val now = ClockSystem.currentTimeMillis()
         val lastSync = _appSettings.value.lastSync
-        val lastFcm = AppDataStore.getLong("last_cloud_fcm_heartbeat", 0L)
-        val mostRecentTouch = maxOf(lastSync, lastFcm)
-        val timeSinceSync = now - mostRecentTouch
-
-        val intervalMs = when (_appSettings.value.syncInterval) {
-            "on_open" -> 0L
-            "15m"     -> 15 * 60 * 1000L
-            "30m"     -> 30 * 60 * 1000L
-            "1h"      -> 60 * 60 * 1000L
-            "6h"      -> 6 * 60 * 60 * 1000L
-            "12h"     -> 12 * 60 * 60 * 1000L
-            "24h"     -> 24 * 60 * 60 * 1000L
-            else      -> 30 * 60 * 1000L // default 30m
-        }
-        if (!forced && intervalMs > 0L && timeSinceSync < intervalMs) {
+        val timeSinceSync = now - lastSync
+        if (!forced && timeSinceSync < 60_000L) {
             return@withContext 0
         }
 

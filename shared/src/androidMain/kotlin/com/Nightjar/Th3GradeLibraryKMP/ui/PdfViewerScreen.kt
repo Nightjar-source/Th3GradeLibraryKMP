@@ -1248,7 +1248,8 @@ fun AndroidPdfPage(
     val currentBitmap = bitmap
     if (currentBitmap != null) {
         val density = androidx.compose.ui.platform.LocalDensity.current
-        var containerSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+        val initialWinSize = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+        var containerSize by remember { mutableStateOf(initialWinSize) }
         Box(
             modifier = modifier
                 .fillMaxSize()

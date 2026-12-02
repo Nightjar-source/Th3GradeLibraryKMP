@@ -340,15 +340,25 @@ fun BookAccordionItem(
                 }
                 Surface(
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.animateContentSize(spring(dampingRatio = 0.80f, stiffness = Spring.StiffnessMediumLow))
                 ) {
-                    Text(
-                        text = pagesCountText,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
+                    AnimatedContent(
+                        targetState = pagesCountText,
+                        transitionSpec = {
+                            (slideInVertically(spring(dampingRatio = 0.80f, stiffness = Spring.StiffnessMediumLow)) { -it / 2 } + fadeIn(tween(180)))
+                                .togetherWith(slideOutVertically(spring(dampingRatio = 0.80f, stiffness = Spring.StiffnessMediumLow)) { it / 2 } + fadeOut(tween(140)))
+                        },
+                        label = "bookmarkPageCountAnim"
+                    ) { countStr ->
+                        Text(
+                            text = countStr,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
                 }
             }
 

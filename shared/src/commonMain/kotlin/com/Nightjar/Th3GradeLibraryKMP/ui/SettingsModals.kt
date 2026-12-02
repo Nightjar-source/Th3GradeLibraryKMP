@@ -32,6 +32,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -142,11 +146,14 @@ fun AppSettingsModal(
         exit = fadeOut(),
         modifier = Modifier.zIndex(800f)
     ) {
+        val sheetDragScope = rememberCoroutineScope()
+        val sheetDragOffsetY = remember(isOpen) { androidx.compose.animation.core.Animatable(0f) }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.5f))
-                .clickable { onClose() },
+                .clickable { onClose() }
+                .windowInsetsPadding(WindowInsets.statusBars.add(WindowInsets.captionBar).only(WindowInsetsSides.Top)),
             contentAlignment = Alignment.BottomCenter
         ) {
             Box(
@@ -154,6 +161,32 @@ fun AppSettingsModal(
                     .widthIn(max = 480.dp) // Responsive capsule for tablets/DeX
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    .graphicsLayer { translationY = sheetDragOffsetY.value.coerceAtLeast(0f) }
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onDragEnd = {
+                                if (sheetDragOffsetY.value > 180f) {
+                                    onClose()
+                                } else {
+                                    sheetDragScope.launch {
+                                        sheetDragOffsetY.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
+                                    }
+                                }
+                            },
+                            onDragCancel = {
+                                sheetDragScope.launch {
+                                    sheetDragOffsetY.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
+                                }
+                            },
+                            onVerticalDrag = { _, dragAmount ->
+                                if (dragAmount > 0 || sheetDragOffsetY.value > 0f) {
+                                    sheetDragScope.launch {
+                                        sheetDragOffsetY.snapTo((sheetDragOffsetY.value + dragAmount).coerceAtLeast(0f))
+                                    }
+                                }
+                            }
+                        )
+                    }
                     .clickable(enabled = false) {}
                     .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                     .background(MaterialTheme.colorScheme.surface)
@@ -174,11 +207,7 @@ fun AppSettingsModal(
                         .verticalScroll(rememberScrollState())
                         .padding(start = 20.dp, end = 20.dp)
                 ) {
-                    Spacer(
-                        modifier = Modifier
-                            .windowInsetsPadding(WindowInsets.statusBars.add(WindowInsets.captionBar).only(WindowInsetsSides.Top))
-                            .height(6.dp)
-                    )
+                    Spacer(modifier = Modifier.height(6.dp))
                     // Scrollable Header (Drag handle pill + Title + Close button)
                     Box(
                         modifier = Modifier
@@ -496,8 +525,20 @@ fun AppSettingsModal(
 
                     // Material 3 Expressive Card: Download All Books and Notes
                     val platformContext = coil3.compose.LocalPlatformContext.current
+                    val itemStates by com.Nightjar.Th3GradeLibraryKMP.network.BookDownloadManager.itemStates.collectAsState()
                     val isBatchDownloading by com.Nightjar.Th3GradeLibraryKMP.network.BookDownloadManager.isBatchDownloading.collectAsState()
                     val batchProgress by com.Nightjar.Th3GradeLibraryKMP.network.BookDownloadManager.batchProgress.collectAsState()
+                    val allCatalogItems = remember(itemStates) {
+                        com.Nightjar.Th3GradeLibraryKMP.network.CloudCatalogManager.getAllCatalogItems()
+                    }
+                    val totalCloudCount = allCatalogItems.size
+                    val downloadedCloudCount = remember(allCatalogItems, itemStates) {
+                        allCatalogItems.count {
+                            com.Nightjar.Th3GradeLibraryKMP.data.BookStorageEngine.isDownloaded(platformContext, it) &&
+                            !com.Nightjar.Th3GradeLibraryKMP.data.BookStorageEngine.isUpdateAvailable(platformContext, it)
+                        }
+                    }
+                    val allDownloaded = totalCloudCount > 0 && downloadedCloudCount >= totalCloudCount
                     val animatedBatchProgress by androidx.compose.animation.core.animateFloatAsState(
                         targetValue = batchProgress.coerceIn(0f, 1f),
                         animationSpec = tween(durationMillis = 250, easing = androidx.compose.animation.core.LinearOutSlowInEasing),
@@ -519,6 +560,7 @@ fun AppSettingsModal(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .animateContentSize(spring(dampingRatio = 0.80f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
                                 .padding(16.dp)
                         ) {
                             Row(
@@ -548,9 +590,13 @@ fun AppSettingsModal(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = if (isBatchDownloading) "جاري التحميل بأقصى سرعة بالخلفية..." else "تنزيل كافة الكتب والملازم دفعة واحدة للعمل بدون إنترنت",
+                                        text = when {
+                                            isBatchDownloading -> "جاري التحميل بالخلفية (تم تنزيل $downloadedCloudCount من $totalCloudCount)..."
+                                            allDownloaded -> "تم تحميل الكل ($downloadedCloudCount من $totalCloudCount) وجاهز أوفلاين ✓"
+                                            else -> "متوفر في السحابة $totalCloudCount كتاب وملزمة (المحمل: $downloadedCloudCount)"
+                                        },
                                         fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (allDownloaded && !isBatchDownloading) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -563,7 +609,7 @@ fun AppSettingsModal(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "نسبة الإنجاز الإجمالية",
+                                        text = "تم تنزيل $downloadedCloudCount من $totalCloudCount ملف",
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Medium
@@ -586,44 +632,45 @@ fun AppSettingsModal(
                                     trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                                 )
                                 Spacer(modifier = Modifier.height(14.dp))
-                            } else {
+                            } else if (!allDownloaded) {
                                 Spacer(modifier = Modifier.height(12.dp))
                             }
 
-                            Button(
-                                onClick = {
-                                    if (!isBatchDownloading) {
-                                        val all = com.Nightjar.Th3GradeLibraryKMP.network.CloudCatalogManager.getAllCatalogItems()
-                                        com.Nightjar.Th3GradeLibraryKMP.network.BookDownloadManager.downloadAll(platformContext, all)
-                                        com.Nightjar.Th3GradeLibraryKMP.ui.ToastManager.showToast("بدأ تنزيل المناهج بالكامل للعمل أوفلاين...")
-                                    } else {
-                                        com.Nightjar.Th3GradeLibraryKMP.network.BookDownloadManager.cancelAll()
-                                        com.Nightjar.Th3GradeLibraryKMP.ui.ToastManager.showToast("تم إيقاف التنزيل الجماعي")
-                                    }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(44.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isBatchDownloading) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                                )
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
+                            AnimatedVisibility(visible = isBatchDownloading || !allDownloaded) {
+                                Button(
+                                    onClick = {
+                                        if (!isBatchDownloading) {
+                                            com.Nightjar.Th3GradeLibraryKMP.network.BookDownloadManager.downloadAll(platformContext, allCatalogItems)
+                                            com.Nightjar.Th3GradeLibraryKMP.ui.ToastManager.showToast("بدأ تنزيل المناهج ($totalCloudCount ملف) للعمل أوفلاين...")
+                                        } else {
+                                            com.Nightjar.Th3GradeLibraryKMP.network.BookDownloadManager.cancelAll()
+                                            com.Nightjar.Th3GradeLibraryKMP.ui.ToastManager.showToast("تم إيقاف التنزيل الجماعي")
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(44.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (isBatchDownloading) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                                    )
                                 ) {
-                                    Icon(
-                                        imageVector = if (isBatchDownloading) Icons.Default.Close else Icons.Default.Download,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = if (isBatchDownloading) "إلغاء التنزيل الجماعي" else "بدء تنزيل جميع الملفات الآن",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isBatchDownloading) Icons.Default.Close else Icons.Default.Download,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = if (isBatchDownloading) "إلغاء التنزيل الجماعي" else "بدء تنزيل الكتب والملازم المتبقية",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -654,11 +701,14 @@ fun NewsSettingsModal(
         exit = fadeOut(),
         modifier = Modifier.zIndex(800f)
     ) {
+        val newsDragScope = rememberCoroutineScope()
+        val newsDragOffsetY = remember(isOpen) { androidx.compose.animation.core.Animatable(0f) }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.5f))
-                .clickable { onClose() },
+                .clickable { onClose() }
+                .windowInsetsPadding(WindowInsets.statusBars.add(WindowInsets.captionBar).only(WindowInsetsSides.Top)),
             contentAlignment = Alignment.BottomCenter
         ) {
             Box(
@@ -666,6 +716,32 @@ fun NewsSettingsModal(
                     .widthIn(max = 480.dp) // Responsive capsule for tablets/DeX
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    .graphicsLayer { translationY = newsDragOffsetY.value.coerceAtLeast(0f) }
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onDragEnd = {
+                                if (newsDragOffsetY.value > 180f) {
+                                    onClose()
+                                } else {
+                                    newsDragScope.launch {
+                                        newsDragOffsetY.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
+                                    }
+                                }
+                            },
+                            onDragCancel = {
+                                newsDragScope.launch {
+                                    newsDragOffsetY.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
+                                }
+                            },
+                            onVerticalDrag = { _, dragAmount ->
+                                if (dragAmount > 0 || newsDragOffsetY.value > 0f) {
+                                    newsDragScope.launch {
+                                        newsDragOffsetY.snapTo((newsDragOffsetY.value + dragAmount).coerceAtLeast(0f))
+                                    }
+                                }
+                            }
+                        )
+                    }
                     .clickable(enabled = false) {}
                     .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                     .background(MaterialTheme.colorScheme.surface)
@@ -685,11 +761,7 @@ fun NewsSettingsModal(
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                 ) {
-                    Spacer(
-                        modifier = Modifier
-                            .windowInsetsPadding(WindowInsets.statusBars.add(WindowInsets.captionBar).only(WindowInsetsSides.Top))
-                            .height(6.dp)
-                    )
+                    Spacer(modifier = Modifier.height(6.dp))
                     // Scrollable Header (Drag handle + Title + Close button)
                     Box(
                         modifier = Modifier
