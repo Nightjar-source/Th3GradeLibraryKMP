@@ -15,11 +15,14 @@ import kotlinx.coroutines.withContext
 
 // Strictly bounded LRU Cache in memory (max 60 thumbnails ~ 15MB max) with automatic memory eviction
 private val thumbnailLruCache = object : LruCache<String, ImageBitmap>(60) {}
+private val thumbnailByIdCache = object : LruCache<String, ImageBitmap>(60) {}
 
 @Composable
 actual fun rememberPdfCoverThumbnail(item: BookItem): ImageBitmap? {
     val context = LocalContext.current.applicationContext
-    var bitmap by remember(item.id) { mutableStateOf<ImageBitmap?>(null) }
+    var bitmap by remember(item.id) {
+        mutableStateOf<ImageBitmap?>(synchronized(thumbnailByIdCache) { thumbnailByIdCache.get(item.id) })
+    }
 
     LaunchedEffect(item.id) {
         withContext(Dispatchers.IO) {
@@ -29,8 +32,11 @@ actual fun rememberPdfCoverThumbnail(item: BookItem): ImageBitmap? {
                     val cacheKey = "${item.id}_${file.lastModified()}"
                     val cached = synchronized(thumbnailLruCache) { thumbnailLruCache.get(cacheKey) }
                     if (cached != null) {
-                        withContext(Dispatchers.Main) {
-                            bitmap = cached
+                        synchronized(thumbnailByIdCache) { thumbnailByIdCache.put(item.id, cached) }
+                        if (bitmap !== cached) {
+                            withContext(Dispatchers.Main) {
+                                bitmap = cached
+                            }
                         }
                         return@withContext
                     }
@@ -43,6 +49,9 @@ actual fun rememberPdfCoverThumbnail(item: BookItem): ImageBitmap? {
                             val imgBmp = decoded.asImageBitmap()
                             synchronized(thumbnailLruCache) {
                                 thumbnailLruCache.put(cacheKey, imgBmp)
+                            }
+                            synchronized(thumbnailByIdCache) {
+                                thumbnailByIdCache.put(item.id, imgBmp)
                             }
                             withContext(Dispatchers.Main) {
                                 bitmap = imgBmp
@@ -75,6 +84,9 @@ actual fun rememberPdfCoverThumbnail(item: BookItem): ImageBitmap? {
                                     val imgBmp = bmp.asImageBitmap()
                                     synchronized(thumbnailLruCache) {
                                         thumbnailLruCache.put(cacheKey, imgBmp)
+                                    }
+                                    synchronized(thumbnailByIdCache) {
+                                        thumbnailByIdCache.put(item.id, imgBmp)
                                     }
                                     withContext(Dispatchers.Main) {
                                         bitmap = imgBmp

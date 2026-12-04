@@ -211,6 +211,8 @@ fun LibraryScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
 
+                    val notesBrush = remember { Brush.linearGradient(listOf(Color(0xFF2DD4BF), Color(0xFF059669))) }
+                    val booksBrush = remember { Brush.linearGradient(listOf(Color(0xFF6366F1), Color(0xFF1D4ED8))) }
                     if (isWide) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -220,7 +222,7 @@ fun LibraryScreen(
                                 CategoryMenuCard(
                                     title = "الملازم الدراسية",
                                     desc = "أفضل الملخصات لأساتذة العراق",
-                                    brush = Brush.linearGradient(listOf(Color(0xFF2DD4BF), Color(0xFF059669))),
+                                    brush = notesBrush,
                                     icon = Icons.Default.Description,
                                     index = 0,
                                     onClick = { onNavigateToCategory("notes") }
@@ -230,7 +232,7 @@ fun LibraryScreen(
                                 CategoryMenuCard(
                                     title = "الكتب الرسمية",
                                     desc = "المنهج الوزاري المعتمد 2027",
-                                    brush = Brush.linearGradient(listOf(Color(0xFF6366F1), Color(0xFF1D4ED8))),
+                                    brush = booksBrush,
                                     icon = Icons.Default.Book,
                                     index = 1,
                                     onClick = { onNavigateToCategory("books") }
@@ -241,7 +243,7 @@ fun LibraryScreen(
                         CategoryMenuCard(
                             title = "الملازم الدراسية",
                             desc = "أفضل الملخصات لأساتذة العراق",
-                            brush = Brush.linearGradient(listOf(Color(0xFF2DD4BF), Color(0xFF059669))),
+                            brush = notesBrush,
                             icon = Icons.Default.Description,
                             index = 0,
                             onClick = { onNavigateToCategory("notes") }
@@ -250,7 +252,7 @@ fun LibraryScreen(
                         CategoryMenuCard(
                             title = "الكتب الرسمية",
                             desc = "المنهج الوزاري المعتمد 2027",
-                            brush = Brush.linearGradient(listOf(Color(0xFF6366F1), Color(0xFF1D4ED8))),
+                            brush = booksBrush,
                             icon = Icons.Default.Book,
                             index = 1,
                             onClick = { onNavigateToCategory("books") }
