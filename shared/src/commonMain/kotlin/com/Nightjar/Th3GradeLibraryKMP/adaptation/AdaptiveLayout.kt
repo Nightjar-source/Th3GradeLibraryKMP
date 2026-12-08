@@ -1,4 +1,5 @@
-@file:OptIn(androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi::class)
+@file:OptIn(androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi::class,
+    androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.Nightjar.Th3GradeLibraryKMP.adaptation
 
 import androidx.compose.foundation.lazy.grid.GridCells

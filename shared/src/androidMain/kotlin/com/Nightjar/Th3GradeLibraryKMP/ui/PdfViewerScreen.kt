@@ -1,4 +1,5 @@
-@file:OptIn(org.jetbrains.compose.resources.ExperimentalResourceApi::class)
+@file:OptIn(org.jetbrains.compose.resources.ExperimentalResourceApi::class,
+    androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.Nightjar.Th3GradeLibraryKMP.ui
 
 import com.Nightjar.Th3GradeLibraryKMP.theme.bounceClick

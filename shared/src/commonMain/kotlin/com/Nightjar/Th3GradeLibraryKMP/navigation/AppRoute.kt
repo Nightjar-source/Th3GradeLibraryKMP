@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.Nightjar.Th3GradeLibraryKMP.navigation
 
 import androidx.navigation3.runtime.NavKey

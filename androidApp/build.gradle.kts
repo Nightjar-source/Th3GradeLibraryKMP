@@ -21,8 +21,8 @@ android {
         applicationId = "com.Nightjar.Th3GradeLibraryKMP"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 12130
-        versionName = "1.5.16"
+        versionCode = 12131
+        versionName = "1.5.17"
     }
     
     val keystoreProperties = Properties()

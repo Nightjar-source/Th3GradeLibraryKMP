@@ -1,7 +1,7 @@
 @file:OptIn(
     org.jetbrains.compose.resources.ExperimentalResourceApi::class,
-    androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi::class
-)
+    androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi::class,
+    androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.Nightjar.Th3GradeLibraryKMP.ui
 
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
@@ -685,6 +685,5 @@ private fun CoverImage(item: BookItem, modifier: Modifier = Modifier) {
             .build(),
         contentDescription = item.title,
         contentScale = ContentScale.Crop,
-        modifier = modifier,
-    )
+        modifier = modifier)
 }
