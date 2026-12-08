@@ -26,7 +26,7 @@ kotlin {
         commonMain.dependencies {
             implementation(compose.runtime)
             implementation(compose.foundation)
-            implementation(compose.material3)
+            implementation("org.jetbrains.compose.material3:material3:1.13.0") // Material 3 Expressive (MotionScheme, MaterialExpressiveTheme, MaterialShapes); replaces compose.material3 pinned at 1.9.0
             implementation(libs.jetbrains.compose.adaptive)
             implementation(libs.jetbrains.compose.adaptive.layout)
             implementation(compose.materialIconsExtended)

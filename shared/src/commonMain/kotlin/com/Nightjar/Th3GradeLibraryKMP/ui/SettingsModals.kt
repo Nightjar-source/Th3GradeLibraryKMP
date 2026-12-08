@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package com.Nightjar.Th3GradeLibraryKMP.ui
 
@@ -140,8 +140,8 @@ fun AppSettingsModal(
     // ── Backup design: custom bottom sheet (no ModalBottomSheet) with smooth spring entrances ──
     AnimatedVisibility(
         visible = isOpen,
-        enter = fadeIn(animationSpec = tween(300)),
-        exit = fadeOut(animationSpec = tween(220)),
+        enter = fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+        exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
         modifier = Modifier.zIndex(800f)
     ) {
         Box(
@@ -154,12 +154,12 @@ fun AppSettingsModal(
                 visible = isOpen,
                 enter = slideInVertically(
                     initialOffsetY = { it },
-                    animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow)
-                ) + fadeIn(animationSpec = tween(300)),
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                ) + fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
                 exit = slideOutVertically(
                     targetOffsetY = { it },
-                    animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium)
-                ) + fadeOut(animationSpec = tween(220)),
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                ) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {
                 Box(
@@ -174,6 +174,7 @@ fun AppSettingsModal(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .elasticOverscroll()
                             .verticalScroll(rememberScrollState())
                             .padding(start = 4.dp, end = 4.dp)
                     ) {
@@ -280,8 +281,8 @@ fun AppSettingsModal(
                     // Pure White Mode (Light only)
                     AnimatedVisibility(
                         visible = isLightThemeActive,
-                        enter = androidx.compose.animation.expandVertically(spring(dampingRatio = 0.8f, stiffness = 400f)) + fadeIn(),
-                        exit = androidx.compose.animation.shrinkVertically(spring(dampingRatio = 0.8f, stiffness = 400f)) + fadeOut()
+                        enter = androidx.compose.animation.expandVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                        exit = androidx.compose.animation.shrinkVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
                     ) {
                         Column {
                             Text("الوضع الأبيض الصافي", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = SheetHorizontalInset))
@@ -318,8 +319,8 @@ fun AppSettingsModal(
                     // Pure Black Mode (Dark only)
                     AnimatedVisibility(
                         visible = isDarkThemeActive,
-                        enter = androidx.compose.animation.expandVertically(spring(dampingRatio = 0.8f, stiffness = 400f)) + fadeIn(),
-                        exit = androidx.compose.animation.shrinkVertically(spring(dampingRatio = 0.8f, stiffness = 400f)) + fadeOut()
+                        enter = androidx.compose.animation.expandVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                        exit = androidx.compose.animation.shrinkVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
                     ) {
                         Column {
                             Text("الوضع الأسود النقي", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = SheetHorizontalInset))
@@ -385,8 +386,8 @@ fun AppSettingsModal(
                     // Manual color options
                     AnimatedVisibility(
                         visible = !settings.useMaterialYou,
-                        enter = androidx.compose.animation.expandVertically(spring(dampingRatio = 0.8f, stiffness = 400f)) + fadeIn(),
-                        exit = androidx.compose.animation.shrinkVertically(spring(dampingRatio = 0.8f, stiffness = 400f)) + fadeOut()
+                        enter = androidx.compose.animation.expandVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                        exit = androidx.compose.animation.shrinkVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
                     ) {
                         Column {
                             Text("اختر لونك المفضل يدوياً:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = SheetHorizontalInset))
@@ -452,8 +453,8 @@ fun NewsSettingsModal(
     // ── Backup design: custom bottom sheet (no ModalBottomSheet) with smooth spring entrances ──
     AnimatedVisibility(
         visible = isOpen,
-        enter = fadeIn(animationSpec = tween(300)),
-        exit = fadeOut(animationSpec = tween(220)),
+        enter = fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+        exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
         modifier = Modifier.zIndex(800f)
     ) {
         Box(
@@ -466,12 +467,12 @@ fun NewsSettingsModal(
                 visible = isOpen,
                 enter = slideInVertically(
                     initialOffsetY = { it },
-                    animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow)
-                ) + fadeIn(animationSpec = tween(300)),
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                ) + fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
                 exit = slideOutVertically(
                     targetOffsetY = { it },
-                    animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium)
-                ) + fadeOut(animationSpec = tween(220)),
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                ) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {
                 Box(
@@ -486,6 +487,7 @@ fun NewsSettingsModal(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .elasticOverscroll()
                             .verticalScroll(rememberScrollState())
                             .padding(start = 4.dp, end = 4.dp)
                     ) {

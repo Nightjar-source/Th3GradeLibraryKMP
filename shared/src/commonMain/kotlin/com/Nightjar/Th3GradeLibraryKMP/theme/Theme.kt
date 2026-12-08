@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package com.Nightjar.Th3GradeLibraryKMP.theme
 
@@ -16,6 +16,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -457,8 +460,21 @@ fun Th3GradeTheme(
 
     val animatedColorScheme = animateColorScheme(colorScheme)
 
-    MaterialTheme(
+    // Material 3 Expressive theme — expressive motion scheme + expressive shape tokens + typography.
+    // Shape scale from the official M3 Expressive token set: 4 / 8 / 12 / 16 / 20 / 28 / 32 / 48 dp.
+    MaterialExpressiveTheme(
         colorScheme = animatedColorScheme,
+        motionScheme = MotionScheme.expressive(),
+        shapes = Shapes(
+            extraSmall = RoundedCornerShape(4.dp),
+            small = RoundedCornerShape(8.dp),
+            medium = RoundedCornerShape(12.dp),
+            large = RoundedCornerShape(16.dp),
+            extraLarge = RoundedCornerShape(28.dp),
+            largeIncreased = RoundedCornerShape(20.dp),
+            extraLargeIncreased = RoundedCornerShape(32.dp),
+            extraExtraLarge = RoundedCornerShape(48.dp),
+        ),
         typography = Typography(),
         content = content
     )
