@@ -31,7 +31,9 @@ description: المعيار الرسمي للمشروع — klibs.io MCP + مع�
 
 ## 3) معايير أندرويد 12+ والحركة (No Slop — 120 FPS Fluidity)
 
-- **مطاطية أندرويد 12**: على API 31+ النظام يرسم stretch overscroll أصلاً. المطاطية المخصصة (`ElasticOverscroll.kt`) تبقى للأجهزة الأقدم فقط عبر `LocalSystemStretchOverscroll` — ممنوع مضاعفة التأثير (تعارض حركي).
+- **مطاطية أندرويد 12**: على API 31+ النظام يرسم stretch overscroll أصلاً وعلى الأقدم يرسم glow. لا تُضِف أي `nestedScroll`/إزاحة مخصّصة عند الحواف: `verticalScroll` و`LazyColumn` و`LazyVerticalGrid` تستخدم `rememberOverscrollEffect()` تلقائياً. حُذف `ElasticOverscroll.kt` و`LocalSystemStretchOverscroll` نهائياً (كانا يمنعان الـ stretch الرسمي).
+- **حركة الدخول ممنوعة الحجب**: لا تُخفِ `screenEntranceStagger`/حركات الدخول خلف `LocalIsLowEndDevice` — كان ذلك يُجمّد التطبيق بصرياً على أجهزة 3GB. احجب فقط المؤثرات المستمرة (orb/shimmer/blur).
+- **ColorScheme المتدرّج**: عند بناء نسخة متحركة من الـ theme يجب تمرير كل أدوار الحاويات (`surfaceBright/Dim/Container/Low/Lowest/High/Highest`) وإلا تعود توكنات *الفاتح* في الوضع الداكن وتبدو الأوراق شفافة/بيضاء.
 - كل قراءة حالة لكل فريم يجب أن تكون **داخل draw lambda** (graphicsLayer/drawBehind/Canvas) — ممنوع قراءة `.value` في composition.
 - ممنوع كتابة snapshot state أثناء composition — عبر `LaunchedEffect`/`snapshotFlow`.
 - `Modifier` factories ليست `@Composable` — استخدم `composed {}`.

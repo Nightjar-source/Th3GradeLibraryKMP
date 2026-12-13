@@ -546,7 +546,7 @@ actual fun PdfViewerScreen(
                                 VerticalPager(
                                     state = pagerState,
                                     beyondViewportPageCount = 1,
-                                    modifier = Modifier.fillMaxSize().elasticOverscroll(),
+                                    modifier = Modifier.fillMaxSize(),
                                     contentPadding = PaddingValues(0.dp),
                                     pageSpacing = 0.dp
                                 ) { pageIndex ->

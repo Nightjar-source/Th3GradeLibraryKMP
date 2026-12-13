@@ -139,13 +139,13 @@ fun LibraryScreen(
                             .fillMaxHeight()
                             .widthIn(max = 800.dp)
                             .padding(horizontal = 16.dp)
-                            .elasticOverscroll()
                             .verticalScroll(scrollState),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Spacer(modifier = Modifier.height(dynamicTopPadding))
                         Text(
                             text = "دراستك أسهل\nفي مكان واحد.",
+                            modifier = Modifier.screenEntranceStagger(index = 0, itemId = "home_hero"),
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Bold,
                             lineHeight = 40.sp,
@@ -268,8 +268,7 @@ fun LibraryScreen(
                     columns = dynamicGridColumns,
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth()
-                        .elasticOverscroll(),
+                        .fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(if (isGridView) 16.dp else 12.dp),
                     contentPadding = PaddingValues(

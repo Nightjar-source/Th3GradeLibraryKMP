@@ -20,7 +20,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -138,30 +137,35 @@ fun AppSettingsModal(
     )
 
     // ── Backup design: custom bottom sheet (no ModalBottomSheet) with smooth spring entrances ──
-    AnimatedVisibility(
-        visible = isOpen,
-        enter = fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
-        exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
-        modifier = Modifier.zIndex(800f)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(800f)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f))
-                .clickable { onClose() }
+        AnimatedVisibility(
+            visible = isOpen,
+            enter = fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+            exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec())
         ) {
-            AnimatedVisibility(
-                visible = isOpen,
-                enter = slideInVertically(
-                    initialOffsetY = { it },
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-                ) + fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
-                exit = slideOutVertically(
-                    targetOffsetY = { it },
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-                ) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
-                modifier = Modifier.align(Alignment.BottomCenter)
-            ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.5f))
+                    .clickable { onClose() }
+            )
+        }
+        AnimatedVisibility(
+            visible = isOpen,
+            enter = slideInVertically(
+                initialOffsetY = { it },
+                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+            ) + fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
+            exit = slideOutVertically(
+                targetOffsetY = { it },
+                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+            ) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
                 Box(
                     modifier = Modifier
                         .widthIn(max = 480.dp) // Responsive capsule for tablets/DeX
@@ -174,7 +178,6 @@ fun AppSettingsModal(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .elasticOverscroll()
                             .verticalScroll(rememberScrollState())
                             .padding(start = 4.dp, end = 4.dp)
                     ) {
@@ -472,9 +475,8 @@ fun AppSettingsModal(
                     Spacer(modifier = Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Bottom)).height(16.dp))
                 } // Close Column
                 } // Box sheet
-            } // AnimatedVisibility — sheet
-        } // Box scrim
-    } // AnimatedVisibility — scrim
+        } // AnimatedVisibility — sheet
+    } // Box overlay
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -487,30 +489,35 @@ fun NewsSettingsModal(
     onRequestClearCache: () -> Unit
 ) {
     // ── Backup design: custom bottom sheet (no ModalBottomSheet) with smooth spring entrances ──
-    AnimatedVisibility(
-        visible = isOpen,
-        enter = fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
-        exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
-        modifier = Modifier.zIndex(800f)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(800f)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f))
-                .clickable { onClose() }
+        AnimatedVisibility(
+            visible = isOpen,
+            enter = fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+            exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec())
         ) {
-            AnimatedVisibility(
-                visible = isOpen,
-                enter = slideInVertically(
-                    initialOffsetY = { it },
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-                ) + fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
-                exit = slideOutVertically(
-                    targetOffsetY = { it },
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-                ) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
-                modifier = Modifier.align(Alignment.BottomCenter)
-            ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.5f))
+                    .clickable { onClose() }
+            )
+        }
+        AnimatedVisibility(
+            visible = isOpen,
+            enter = slideInVertically(
+                initialOffsetY = { it },
+                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+            ) + fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
+            exit = slideOutVertically(
+                targetOffsetY = { it },
+                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+            ) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
                 Box(
                     modifier = Modifier
                         .widthIn(max = 480.dp)
@@ -523,7 +530,6 @@ fun NewsSettingsModal(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .elasticOverscroll()
                             .verticalScroll(rememberScrollState())
                             .padding(start = 4.dp, end = 4.dp)
                     ) {
@@ -777,9 +783,8 @@ fun NewsSettingsModal(
                     Spacer(modifier = Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Bottom)).height(16.dp))
                 } // Close Column
                 } // Box sheet
-            } // AnimatedVisibility — sheet
-        } // Box scrim
-    } // AnimatedVisibility — scrim
+        } // AnimatedVisibility — sheet
+    } // Box overlay
 }
 
 

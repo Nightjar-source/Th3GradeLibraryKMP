@@ -127,8 +127,7 @@ fun App(
     ) {
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Rtl,
-            com.Nightjar.Th3GradeLibraryKMP.theme.LocalIsLowEndDevice provides (platformActionHandler?.isLowEndDevice() ?: false),
-            com.Nightjar.Th3GradeLibraryKMP.ui.LocalSystemStretchOverscroll provides (platformActionHandler?.hasSystemStretchOverscroll() ?: false)
+            com.Nightjar.Th3GradeLibraryKMP.theme.LocalIsLowEndDevice provides (platformActionHandler?.isLowEndDevice() ?: false)
         ) {
             val isDirectShortcutLaunch = initialBookId != null || (initialPage != null && initialPage != "home")
             var showSplash by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(!isDirectShortcutLaunch) }
@@ -1672,7 +1671,6 @@ fun AppContent(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .elasticOverscroll()
                             .verticalScroll(rememberScrollState())
                             .statusBarsPadding()
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))

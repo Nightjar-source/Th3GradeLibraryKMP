@@ -203,9 +203,9 @@ fun Modifier.expressiveButtonMorph(
  * Protected by LocalSeenEntranceItems session cache to never re-trigger or flash during list scrolling or accordion toggles.
  */
 fun Modifier.screenEntranceStagger(index: Int = 0, itemId: String? = null): Modifier = composed {
-    val isLowEnd = LocalIsLowEndDevice.current
-    if (isLowEnd) return@composed this
-
+    // Entrance motion must be present on EVERY device. It is a single cheap graphicsLayer
+    // animation, so it must never be gated behind the low-end heuristic (that gating made the
+    // whole app feel frozen on budget phones). Only continuous/expensive effects are gated.
     val isReturningFromPdf = LocalIsReturningFromPdf.current
     val isNavigatingBack = LocalIsNavigatingBack.current
     val itemKey = itemId ?: index.toString()
@@ -308,6 +308,18 @@ fun animateColorScheme(targetColorScheme: ColorScheme): ColorScheme {
     val outlineVariant = animateColorAsState(targetColorScheme.outlineVariant, animationSpec).value
     val scrim = animateColorAsState(targetColorScheme.scrim, animationSpec).value
 
+    // M3 surface container roles. These MUST be carried over from the target scheme:
+    // the ColorScheme constructor falls back to the *light* tokens when they are omitted,
+    // which made bottom sheets render as near-white "transparent-looking" panels in dark
+    // theme (white onSurface text on a light container).
+    val surfaceBright = animateColorAsState(targetColorScheme.surfaceBright, animationSpec).value
+    val surfaceDim = animateColorAsState(targetColorScheme.surfaceDim, animationSpec).value
+    val surfaceContainer = animateColorAsState(targetColorScheme.surfaceContainer, animationSpec).value
+    val surfaceContainerHigh = animateColorAsState(targetColorScheme.surfaceContainerHigh, animationSpec).value
+    val surfaceContainerHighest = animateColorAsState(targetColorScheme.surfaceContainerHighest, animationSpec).value
+    val surfaceContainerLow = animateColorAsState(targetColorScheme.surfaceContainerLow, animationSpec).value
+    val surfaceContainerLowest = animateColorAsState(targetColorScheme.surfaceContainerLowest, animationSpec).value
+
     return ColorScheme(
         primary = primary,
         onPrimary = onPrimary,
@@ -337,7 +349,14 @@ fun animateColorScheme(targetColorScheme: ColorScheme): ColorScheme {
         onErrorContainer = onErrorContainer,
         outline = outline,
         outlineVariant = outlineVariant,
-        scrim = scrim
+        scrim = scrim,
+        surfaceBright = surfaceBright,
+        surfaceDim = surfaceDim,
+        surfaceContainer = surfaceContainer,
+        surfaceContainerHigh = surfaceContainerHigh,
+        surfaceContainerHighest = surfaceContainerHighest,
+        surfaceContainerLow = surfaceContainerLow,
+        surfaceContainerLowest = surfaceContainerLowest
     )
 }
 
