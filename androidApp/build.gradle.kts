@@ -21,8 +21,8 @@ android {
         applicationId = "com.Nightjar.Th3GradeLibraryKMP"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 12134
-        versionName = "1.5.20"
+        versionCode = 12135
+        versionName = "1.5.21"
     }
     
     val keystoreProperties = Properties()
@@ -99,7 +99,6 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
-    implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.androidx.browser)
     implementation(libs.coil.compose)
     // Official Google Mobile Ads SDK dependency ready (zero active ad calls in UI)

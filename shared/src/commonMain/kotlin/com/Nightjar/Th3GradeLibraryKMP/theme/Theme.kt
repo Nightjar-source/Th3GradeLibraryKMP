@@ -320,6 +320,21 @@ fun animateColorScheme(targetColorScheme: ColorScheme): ColorScheme {
     val surfaceContainerLow = animateColorAsState(targetColorScheme.surfaceContainerLow, animationSpec).value
     val surfaceContainerLowest = animateColorAsState(targetColorScheme.surfaceContainerLowest, animationSpec).value
 
+    // M3 "fixed" accent roles — also required by the current ColorScheme constructor. Omitting
+    // them leaves the light tokens in place and triggers the constructor deprecation.
+    val primaryFixed = animateColorAsState(targetColorScheme.primaryFixed, animationSpec).value
+    val primaryFixedDim = animateColorAsState(targetColorScheme.primaryFixedDim, animationSpec).value
+    val onPrimaryFixed = animateColorAsState(targetColorScheme.onPrimaryFixed, animationSpec).value
+    val onPrimaryFixedVariant = animateColorAsState(targetColorScheme.onPrimaryFixedVariant, animationSpec).value
+    val secondaryFixed = animateColorAsState(targetColorScheme.secondaryFixed, animationSpec).value
+    val secondaryFixedDim = animateColorAsState(targetColorScheme.secondaryFixedDim, animationSpec).value
+    val onSecondaryFixed = animateColorAsState(targetColorScheme.onSecondaryFixed, animationSpec).value
+    val onSecondaryFixedVariant = animateColorAsState(targetColorScheme.onSecondaryFixedVariant, animationSpec).value
+    val tertiaryFixed = animateColorAsState(targetColorScheme.tertiaryFixed, animationSpec).value
+    val tertiaryFixedDim = animateColorAsState(targetColorScheme.tertiaryFixedDim, animationSpec).value
+    val onTertiaryFixed = animateColorAsState(targetColorScheme.onTertiaryFixed, animationSpec).value
+    val onTertiaryFixedVariant = animateColorAsState(targetColorScheme.onTertiaryFixedVariant, animationSpec).value
+
     return ColorScheme(
         primary = primary,
         onPrimary = onPrimary,
@@ -356,7 +371,19 @@ fun animateColorScheme(targetColorScheme: ColorScheme): ColorScheme {
         surfaceContainerHigh = surfaceContainerHigh,
         surfaceContainerHighest = surfaceContainerHighest,
         surfaceContainerLow = surfaceContainerLow,
-        surfaceContainerLowest = surfaceContainerLowest
+        surfaceContainerLowest = surfaceContainerLowest,
+        primaryFixed = primaryFixed,
+        primaryFixedDim = primaryFixedDim,
+        onPrimaryFixed = onPrimaryFixed,
+        onPrimaryFixedVariant = onPrimaryFixedVariant,
+        secondaryFixed = secondaryFixed,
+        secondaryFixedDim = secondaryFixedDim,
+        onSecondaryFixed = onSecondaryFixed,
+        onSecondaryFixedVariant = onSecondaryFixedVariant,
+        tertiaryFixed = tertiaryFixed,
+        tertiaryFixedDim = tertiaryFixedDim,
+        onTertiaryFixed = onTertiaryFixed,
+        onTertiaryFixedVariant = onTertiaryFixedVariant
     )
 }
 

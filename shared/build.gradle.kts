@@ -28,7 +28,6 @@ kotlin {
             implementation(compose.foundation)
             implementation("org.jetbrains.compose.material3:material3:1.13.0") // Material 3 Expressive (MotionScheme, MaterialExpressiveTheme, MaterialShapes); replaces compose.material3 pinned at 1.9.0
             implementation(libs.jetbrains.compose.adaptive)
-            implementation(libs.jetbrains.compose.adaptive.layout)
             implementation(compose.materialIconsExtended)
             implementation(compose.ui)
             implementation(compose.components.resources)
@@ -36,8 +35,6 @@ kotlin {
             implementation(libs.jetbrains.navigation3.ui)
             implementation(libs.jetbrains.lifecycle.viewmodel.navigation3)
             implementation(libs.ktor.client.core)
-            implementation(libs.multiplatform.settings)
-            implementation(libs.multiplatform.settings.no.arg)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.material.kolor)
             implementation(libs.coil.compose)
