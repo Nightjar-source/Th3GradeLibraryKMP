@@ -1,4 +1,4 @@
-name: Create New Release with APK
+﻿name: Create New Release with APK
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
       tag_name:
         description: 'Tag name for release'
         required: false
-        default: 'v1.5.21'
+        default: 'v1.5.22'
 
 permissions:
   contents: write
@@ -42,6 +42,9 @@ jobs:
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
+
+      - name: Run unit tests
+        run: ./gradlew :shared:testAndroidHostTest --console=plain || ./gradlew :shared:allTests --console=plain
 
       - name: Decode Keystore from GitHub Secrets
         run: |
@@ -92,3 +95,4 @@ jobs:
             androidApp/build/outputs/apk/release/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+

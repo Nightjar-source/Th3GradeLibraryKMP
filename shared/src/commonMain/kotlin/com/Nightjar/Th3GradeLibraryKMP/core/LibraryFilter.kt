@@ -16,7 +16,11 @@ object LibraryFilter {
 
     /** Applies the search filter. Blank query returns the catalog untouched. */
     fun filter(catalog: List<BookItem>, query: String): List<BookItem> {
-        if (query.isBlank()) return catalog
-        return catalog.filter { it.title.contains(query, ignoreCase = true) }
+        val needle = query.trim()
+        if (needle.isEmpty()) return catalog
+        return catalog.filter { item ->
+            item.title.contains(needle, ignoreCase = true) ||
+                item.author.contains(needle, ignoreCase = true)
+        }
     }
 }
