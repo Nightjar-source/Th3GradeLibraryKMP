@@ -9,7 +9,7 @@ on:
       tag_name:
         description: 'Tag name for release'
         required: false
-        default: 'v1.5.22'
+        default: 'v1.5.23'
 
 permissions:
   contents: write
@@ -44,7 +44,7 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Run unit tests
-        run: ./gradlew :shared:testAndroidHostTest --console=plain || ./gradlew :shared:allTests --console=plain
+        run: ./gradlew :shared:check --console=plain
 
       - name: Decode Keystore from GitHub Secrets
         run: |
@@ -95,4 +95,5 @@ jobs:
             androidApp/build/outputs/apk/release/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
 
