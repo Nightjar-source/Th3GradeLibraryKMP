@@ -169,7 +169,7 @@ fun AppSettingsModal(
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                         .clickable(enabled = false) {}
                         .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                        .background(MaterialTheme.colorScheme.surface)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 ) {
                     Column(
                         modifier = Modifier
@@ -231,10 +231,7 @@ fun AppSettingsModal(
                         val tabWidth = maxWidth / 3
                         val indicatorOffset by androidx.compose.animation.core.animateDpAsState(
                             targetValue = tabWidth * selectedIndex,
-                            animationSpec = androidx.compose.animation.core.spring(
-                                dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
-                                stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
-                            ),
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                             label = "theme_indicator_offset"
                         )
 
@@ -403,30 +400,69 @@ fun AppSettingsModal(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Spacer(modifier = Modifier.width(6.dp))
-                                colors.forEach { colorHex ->
+                                val playfulShapes = listOf(
+                                    MaterialShapes.Cookie9Sided,
+                                    MaterialShapes.Sunny,
+                                    MaterialShapes.Cookie4Sided,
+                                    MaterialShapes.Clover4Leaf,
+                                    MaterialShapes.Pill,
+                                    MaterialShapes.SoftBurst,
+                                    MaterialShapes.Flower,
+                                    MaterialShapes.Cookie6Sided,
+                                    MaterialShapes.Puffy,
+                                    MaterialShapes.Clover8Leaf,
+                                    MaterialShapes.Burst,
+                                    MaterialShapes.Cookie7Sided,
+                                    MaterialShapes.SoftBoom,
+                                    MaterialShapes.Bun,
+                                    MaterialShapes.Cookie12Sided,
+                                    MaterialShapes.Ghostish,
+                                    MaterialShapes.Diamond,
+                                    MaterialShapes.Slanted,
+                                    MaterialShapes.Arrow,
+                                    MaterialShapes.Pentagon,
+                                    MaterialShapes.Gem
+                                )
+                                colors.forEachIndexed { index, colorHex ->
                                     val isSelected = settings.primaryColor == colorHex
                                     val gradient = getGradientForColor(colorHex)
                                     val colorInteractionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                                    val expressiveShape = playfulShapes[index % playfulShapes.size].toShape()
                                     Box(
                                         modifier = Modifier
-                                            .size(38.dp) // Compact size
+                                            .size(40.dp) // Compact, expressive
                                             .expressiveButtonMorph(
-                                                restRadius = 19.dp,
+                                                restRadius = 20.dp,
                                                 pressedRadius = 8.dp,
                                                 pressedScale = 0.88f,
                                                 interactionSource = colorInteractionSource
                                             )
+                                            .clip(expressiveShape)
                                             .background(gradient)
                                             .border(
                                                 width = if (isSelected) 3.dp else 1.dp,
                                                 color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                                                shape = RoundedCornerShape(19.dp)
+                                                shape = expressiveShape
                                             )
                                             .clickable(
                                                 interactionSource = colorInteractionSource,
                                                 indication = null
-                                            ) { onUpdateSettings(settings.copy(primaryColor = colorHex)) }
-                                    )
+                                            ) { onUpdateSettings(settings.copy(primaryColor = colorHex)) },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        androidx.compose.animation.AnimatedVisibility(
+                                            visible = isSelected,
+                                            enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) + androidx.compose.animation.scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                                            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + androidx.compose.animation.scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec())
+                                        ) {
+                                            Text(
+                                                text = "✓",
+                                                color = com.Nightjar.Th3GradeLibraryKMP.theme.parseHexColor(colorHex).contrastingTextColor(),
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
                                 }
                                 Spacer(modifier = Modifier.width(6.dp))
                             }
@@ -482,7 +518,7 @@ fun NewsSettingsModal(
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                         .clickable(enabled = false) {}
                         .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                        .background(MaterialTheme.colorScheme.surface)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 ) {
                     Column(
                         modifier = Modifier
