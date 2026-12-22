@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+﻿@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package com.Nightjar.Th3GradeLibraryKMP.ui
 
@@ -49,7 +49,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.layout.layout
 import kotlinx.coroutines.launch
 
-private val SheetHorizontalInset = 4.dp
+private val SheetHorizontalInset = 0.dp
 
 fun Modifier.horizontalFadingEdges(
     scrollState: androidx.compose.foundation.ScrollState,
@@ -179,7 +179,7 @@ fun AppSettingsModal(
                         modifier = Modifier
                             .fillMaxWidth()
                             .verticalScroll(rememberScrollState())
-                            .padding(start = 4.dp, end = 4.dp)
+                            .padding(horizontal = 16.dp)
                     ) {
                         Box(
                             modifier = Modifier
@@ -206,13 +206,17 @@ fun AppSettingsModal(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            IconButton(
+                            com.Nightjar.Th3GradeLibraryKMP.theme.MorphingButton(
                                 onClick = onClose,
-                                modifier = Modifier
-                                    .size(36.dp) // Compact close button
-                                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+                                modifier = Modifier.size(40.dp),
+                                restRadius = 20.dp,
+                                pressedRadius = 12.dp,
+                                pressedScale = 0.92f,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                border = null
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "Close", modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.Close, contentDescription = "إغلاق", modifier = Modifier.size(20.dp))
                             }
                         }
 
@@ -531,7 +535,7 @@ fun NewsSettingsModal(
                         modifier = Modifier
                             .fillMaxWidth()
                             .verticalScroll(rememberScrollState())
-                            .padding(start = 4.dp, end = 4.dp)
+                            .padding(horizontal = 16.dp)
                     ) {
                         Box(
                             modifier = Modifier
@@ -558,13 +562,17 @@ fun NewsSettingsModal(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            IconButton(
+                            com.Nightjar.Th3GradeLibraryKMP.theme.MorphingButton(
                                 onClick = onClose,
-                                modifier = Modifier
-                                    .size(36.dp) // Compact close button
-                                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+                                modifier = Modifier.size(40.dp),
+                                restRadius = 20.dp,
+                                pressedRadius = 12.dp,
+                                pressedScale = 0.92f,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                border = null
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "Close", modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.Close, contentDescription = "إغلاق", modifier = Modifier.size(20.dp))
                             }
                         }
 
@@ -803,7 +811,7 @@ fun ThemeOptionButton(
     )
 
     com.Nightjar.Th3GradeLibraryKMP.theme.MorphingButton(
-        onClick = onClick,
+        onClick = { if (!isSelected) onClick() },
         modifier = modifier.padding(2.dp),
         restRadius = 10.dp,
         pressedRadius = 4.dp,
@@ -833,7 +841,7 @@ fun OptionGridButton(
     val contentColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer.contrastingTextColor() else MaterialTheme.colorScheme.onSurface
 
     com.Nightjar.Th3GradeLibraryKMP.theme.MorphingButton(
-        onClick = onClick,
+        onClick = { if (!isSelected) onClick() },
         modifier = modifier,
         restRadius = 16.dp,
         pressedRadius = 6.dp,
@@ -850,3 +858,6 @@ fun OptionGridButton(
         )
     }
 }
+
+
+

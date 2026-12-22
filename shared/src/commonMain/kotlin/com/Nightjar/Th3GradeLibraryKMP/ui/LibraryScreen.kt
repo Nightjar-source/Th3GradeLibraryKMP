@@ -1,4 +1,4 @@
-@file:OptIn(
+﻿@file:OptIn(
     org.jetbrains.compose.resources.ExperimentalResourceApi::class,
     androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi::class,
     androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -136,9 +136,10 @@ fun LibraryScreen(
                 ) {
                     Column(
                         modifier = Modifier
-                            .fillMaxHeight()
+                            .fillMaxWidth()
                             .widthIn(max = 800.dp)
                             .padding(horizontal = 16.dp)
+                            .oneUiReachability()
                             .verticalScroll(scrollState),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
@@ -686,3 +687,5 @@ private fun CoverImage(item: BookItem, modifier: Modifier = Modifier) {
         contentScale = ContentScale.Crop,
         modifier = modifier)
 }
+
+

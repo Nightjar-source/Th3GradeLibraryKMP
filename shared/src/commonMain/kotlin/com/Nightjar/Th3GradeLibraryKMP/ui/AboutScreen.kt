@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+﻿@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package com.Nightjar.Th3GradeLibraryKMP.ui
 
@@ -70,9 +70,10 @@ fun AboutScreen(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .widthIn(max = 800.dp)
                 .padding(horizontal = 16.dp)
+                .oneUiReachability()
                 .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -385,3 +386,5 @@ fun TelegramCommunityCard(modifier: Modifier = Modifier, onOpenUrl: (String) -> 
         }
     }
 }
+
+
