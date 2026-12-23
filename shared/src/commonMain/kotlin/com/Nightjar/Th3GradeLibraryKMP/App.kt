@@ -1780,7 +1780,6 @@ fun AppContent(
             settings = appSettings,
             onUpdateSettings = { newSettings ->
                 SyncEngine.saveSettings(newSettings)
-                SyncEngine.platformActionHandler?.rescheduleBackgroundSync()
             }
         )
 
@@ -1790,7 +1789,6 @@ fun AppContent(
             settings = appSettings,
             onUpdateSettings = { newSettings ->
                 SyncEngine.saveSettings(newSettings)
-                SyncEngine.platformActionHandler?.rescheduleBackgroundSync()
             },
             onRequestClearCache = {
                 isNewsSettingsOpen = false
@@ -1952,30 +1950,30 @@ fun AppContent(
             visible = toastMessage != null,
             enter = (androidx.compose.animation.slideInVertically(
                 initialOffsetY = { -it },
-                animationSpec = spring(dampingRatio = 0.72f, stiffness = 280f)
+                animationSpec = spring(dampingRatio = 0.62f, stiffness = 320f)
             ) + androidx.compose.animation.scaleIn(
-                initialScale = 0.82f,
-                animationSpec = spring(dampingRatio = 0.72f, stiffness = 280f)
+                initialScale = 0.78f,
+                animationSpec = spring(dampingRatio = 0.62f, stiffness = 320f)
             ) + androidx.compose.animation.expandVertically(
                 expandFrom = Alignment.Top,
-                animationSpec = spring(dampingRatio = 0.72f, stiffness = 280f)
+                animationSpec = spring(dampingRatio = 0.62f, stiffness = 320f)
             ) + androidx.compose.animation.expandHorizontally(
                 expandFrom = Alignment.CenterHorizontally,
-                animationSpec = spring(dampingRatio = 0.72f, stiffness = 280f)
-            ) + androidx.compose.animation.fadeIn(tween(180))),
+                animationSpec = spring(dampingRatio = 0.62f, stiffness = 320f)
+            ) + androidx.compose.animation.fadeIn(tween(160))),
             exit = (androidx.compose.animation.slideOutVertically(
                 targetOffsetY = { -it },
-                animationSpec = spring(dampingRatio = 0.82f, stiffness = 340f)
+                animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
             ) + androidx.compose.animation.scaleOut(
                 targetScale = 0.82f,
-                animationSpec = spring(dampingRatio = 0.82f, stiffness = 340f)
+                animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
             ) + androidx.compose.animation.shrinkVertically(
                 shrinkTowards = Alignment.Top,
-                animationSpec = spring(dampingRatio = 0.82f, stiffness = 340f)
+                animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
             ) + androidx.compose.animation.shrinkHorizontally(
                 shrinkTowards = Alignment.CenterHorizontally,
-                animationSpec = spring(dampingRatio = 0.82f, stiffness = 340f)
-            ) + androidx.compose.animation.fadeOut(tween(140))),
+                animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
+            ) + androidx.compose.animation.fadeOut(tween(120))),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
@@ -1984,21 +1982,15 @@ fun AppContent(
         ) {
             lastNonNullToastMessage?.let { msg ->
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = CircleShape,
                     color = MaterialTheme.colorScheme.inverseSurface,
-                    border = androidx.compose.foundation.BorderStroke(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-                    ),
-                    shadowElevation = 0.dp,
+                    tonalElevation = 6.dp,
+                    shadowElevation = 10.dp,
                     modifier = Modifier
                         .wrapContentWidth()
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = 20.dp)
                         .animateContentSize(
-                            animationSpec = spring(
-                                dampingRatio = 0.82f,
-                                stiffness = 320f
-                            ),
+                            animationSpec = spring(dampingRatio = 0.68f, stiffness = 380f),
                             alignment = Alignment.Center
                         )
                         .clickable(
@@ -2014,31 +2006,38 @@ fun AppContent(
                     androidx.compose.animation.AnimatedContent(
                         targetState = msg,
                         transitionSpec = {
-                            (slideInVertically(spring(dampingRatio = 0.7f, stiffness = 250f)) { it / 2 } + fadeIn(tween(160)))
-                                .togetherWith(slideOutVertically(tween(140)) { -it / 2 } + fadeOut(tween(140)))
+                            (slideInVertically(spring(dampingRatio = 0.68f, stiffness = 340f)) { it / 2 } + fadeIn(tween(140)))
+                                .togetherWith(slideOutVertically(tween(120)) { -it / 2 } + fadeOut(tween(120)))
                         },
                         contentAlignment = Alignment.Center,
                         label = "toastTextContent"
                     ) { targetMsg ->
                         Row(
                             modifier = Modifier
-                                .padding(horizontal = 24.dp, vertical = 14.dp),
+                                .padding(horizontal = 18.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.inversePrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Info,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.inversePrimary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = targetMsg,
                                 color = MaterialTheme.colorScheme.inverseOnSurface,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
