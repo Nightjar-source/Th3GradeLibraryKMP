@@ -73,7 +73,6 @@ fun AboutScreen(
                 .fillMaxWidth()
                 .widthIn(max = 800.dp)
                 .padding(horizontal = 16.dp)
-                .oneUiReachability()
                 .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

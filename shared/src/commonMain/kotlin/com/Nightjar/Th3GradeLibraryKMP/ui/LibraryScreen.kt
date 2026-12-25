@@ -139,7 +139,6 @@ fun LibraryScreen(
                             .fillMaxWidth()
                             .widthIn(max = 800.dp)
                             .padding(horizontal = 16.dp)
-                            .oneUiReachability()
                             .verticalScroll(scrollState),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
