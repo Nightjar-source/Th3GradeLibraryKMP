@@ -21,8 +21,8 @@ android {
         applicationId = "com.Nightjar.Th3GradeLibraryKMP"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 12140
-        versionName = "1.5.26"
+        versionCode = 12141
+        versionName = "1.5.27"
     }
     
     val keystoreProperties = Properties()
@@ -108,6 +108,7 @@ dependencies {
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
     dependsOn(copySharedResources)
 }
+
 
 
 
