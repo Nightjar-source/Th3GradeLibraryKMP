@@ -330,19 +330,15 @@ fun BookAccordionItem(
         AnimatedVisibility(
             visible = isExpanded,
             enter = expandVertically(
-                animationSpec = spring(dampingRatio = 0.82f, stiffness = 300f),
+                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                 expandFrom = Alignment.Top,
                 clip = true
-            ) + fadeIn(
-                animationSpec = tween(durationMillis = 180, delayMillis = 30, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-            ),
+            ) + fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
             exit = shrinkVertically(
-                animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f),
+                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                 shrinkTowards = Alignment.Top,
                 clip = true
-            ) + fadeOut(
-                animationSpec = tween(durationMillis = 140, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-            )
+            ) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec())
         ) {
             Column(
                 modifier = Modifier
@@ -372,18 +368,19 @@ fun BookAccordionItem(
                     val isRowActiveTarget = (TransitionTargetTracker.isTransitionActive || LocalIsReturningFromPdf.current) &&
                             TransitionTargetTracker.activeTargetId == rowTargetKey
 
+                    val rowBoundsSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.geometry.Rect>()
+                    val rowEnterEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                    val rowExitEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
                     val rowSharedModifier = if (sharedTransitionScope != null && screenVisibilityScope != null) {
                         with(sharedTransitionScope) {
                             Modifier.sharedBounds(
                                 sharedContentState = rememberSharedContentState(key = rowTargetKey),
                                 animatedVisibilityScope = screenVisibilityScope,
-                                enter = fadeIn(animationSpec = tween(durationMillis = 180, delayMillis = 50, easing = androidx.compose.animation.core.FastOutSlowInEasing)),
-                                exit = fadeOut(animationSpec = tween(durationMillis = 150, easing = androidx.compose.animation.core.FastOutSlowInEasing)),
+                                enter = fadeIn(animationSpec = rowEnterEffectsSpec),
+                                exit = fadeOut(animationSpec = rowExitEffectsSpec),
                                 renderInOverlayDuringTransition = true,
                                 clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(14.dp)),
-                                boundsTransform = { _, _ ->
-                                    spring(dampingRatio = 0.82f, stiffness = 280f)
-                                },
+                                boundsTransform = { _, _ -> rowBoundsSpec },
                                 resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds
                             )
                         }
@@ -405,15 +402,15 @@ fun BookAccordionItem(
                     AnimatedVisibility(
                         visible = isVisible,
                         enter = expandVertically(
-                            animationSpec = spring(dampingRatio = 0.82f, stiffness = 300f),
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                             expandFrom = Alignment.Top,
                             clip = true
-                        ) + fadeIn(tween(160)),
+                        ) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                         exit = shrinkVertically(
-                            animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f),
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                             shrinkTowards = Alignment.Top,
                             clip = true
-                        ) + fadeOut(tween(120))
+                        ) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
                     ) {
                         Row(
                             modifier = Modifier

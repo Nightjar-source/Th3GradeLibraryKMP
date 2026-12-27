@@ -125,12 +125,9 @@ fun ShortcutsScreen(
                 ) { index, item ->
                     ShortcutItemCard(
                         modifier = Modifier.animateItem(
-                            fadeInSpec = tween(durationMillis = 240),
-                            fadeOutSpec = tween(durationMillis = 180),
-                            placementSpec = spring(
-                                dampingRatio = 0.82f,
-                                stiffness = 300f
-                            )
+                            fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                            fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                            placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
                         ),
                         item = item,
                         isDark = isDark,

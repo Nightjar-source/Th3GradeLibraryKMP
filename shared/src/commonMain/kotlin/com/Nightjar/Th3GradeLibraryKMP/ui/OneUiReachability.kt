@@ -4,6 +4,7 @@ package com.Nightjar.Th3GradeLibraryKMP.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,17 +12,22 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.launch
 import kotlin.math.exp
+import kotlin.math.roundToInt
 
 /**
- * Samsung One UI-style reachability gesture powered by GPU-only graphicsLayer transforms
+ * Samsung One UI-style reachability gesture powered by placement-phase IntOffset
  * and Material 3 Expressive spatial spring physics.
+ *
+ * Using placement-phase `offset { IntOffset(...) }` (zero recomposition, zero remeasurement)
+ * instead of `graphicsLayer { translationY }` ensures `SharedTransitionLayout` / LookaheadScope
+ * always reads the exact live visual coordinates of dragged book covers when opening and closing
+ * the PDF reader.
  *
  * - Swipe down from the bottom trigger zone (72%+) to pull screen content within thumb reach.
  * - Rubber-band resistance softens pull past the target height.
@@ -35,7 +41,8 @@ fun Modifier.oneUiReachability(enabled: Boolean = true): Modifier {
     val heightState = remember { mutableFloatStateOf(0f) }
     val settleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
-    // Snap smoothly back to rest when navigating to an excluded screen (e.g. News or PDF viewer).
+    // Smoothly return to rest when entering excluded screens (News or PDF reader)
+    // so shared-element cover transitions always land on the exact final position.
     LaunchedEffect(enabled) {
         if (!enabled && offset.value != 0f) {
             offset.animateTo(0f, settleSpec)
@@ -43,23 +50,12 @@ fun Modifier.oneUiReachability(enabled: Boolean = true): Modifier {
     }
 
     if (!enabled) {
-        return this.graphicsLayer {
-            translationY = offset.value
-        }
+        return this.offset { IntOffset(0, offset.value.roundToInt()) }
     }
 
     return this
         .onSizeChanged { heightState.floatValue = it.height.toFloat() }
-        .graphicsLayer {
-            val h = heightState.floatValue.coerceAtLeast(1f)
-            val progress = (offset.value / (h * 0.42f)).coerceIn(0f, 1.2f)
-            translationY = offset.value
-            // Subtle One UI depth scale while pulled down (pure GPU transform, zero relayout).
-            val s = 1f - (progress * 0.018f).coerceIn(0f, 0.025f)
-            scaleX = s
-            scaleY = s
-            transformOrigin = TransformOrigin(0.5f, 1f)
-        }
+        .offset { IntOffset(0, offset.value.roundToInt()) }
         .pointerInput(enabled) {
             val velocityTracker = VelocityTracker()
             detectVerticalDragGestures(

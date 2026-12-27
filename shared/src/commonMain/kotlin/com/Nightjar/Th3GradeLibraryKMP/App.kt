@@ -740,8 +740,8 @@ fun AppContent(
                                 ) {
                                     androidx.compose.animation.AnimatedVisibility(
                                         visible = (page != "home"),
-                                        enter = fadeIn(tween(200)) + scaleIn(initialScale = 0.4f, animationSpec = spring(dampingRatio = 0.58f, stiffness = 300f)) + expandHorizontally(expandFrom = Alignment.Start, animationSpec = spring(dampingRatio = 0.72f, stiffness = 280f)),
-                                        exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.75f, animationSpec = tween(200))
+                                        enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) + scaleIn(initialScale = 0.4f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) + expandHorizontally(expandFrom = Alignment.Start, animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
+                                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + scaleOut(targetScale = 0.75f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec())
                                     ) {
                                         IconButton(
                                             onClick = {
@@ -759,8 +759,8 @@ fun AppContent(
 
                                     androidx.compose.animation.AnimatedVisibility(
                                         visible = (page == "home"),
-                                        enter = fadeIn(tween(200)) + scaleIn(initialScale = 0.4f, animationSpec = spring(dampingRatio = 0.58f, stiffness = 300f)) + expandHorizontally(expandFrom = Alignment.Start, animationSpec = spring(dampingRatio = 0.72f, stiffness = 280f)),
-                                        exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.75f, animationSpec = tween(200))
+                                        enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) + scaleIn(initialScale = 0.4f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) + expandHorizontally(expandFrom = Alignment.Start, animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
+                                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + scaleOut(targetScale = 0.75f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec())
                                     ) {
                                         Box(
                                             modifier = Modifier
@@ -838,6 +838,11 @@ fun AppContent(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                val actionSpatialOffsetSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+                                val actionSpatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>()
+                                val actionFastSpatialFloatSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+                                val actionEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                                val actionFastEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
                                 AnimatedContent(
                                     targetState = page,
                                     transitionSpec = {
@@ -850,19 +855,19 @@ fun AppContent(
                                                 fadeOut(tween(150))
                                             ).using(SizeTransform(clip = false))
                                         } else if (isComingFromPdf) {
-                                            (slideInVertically(initialOffsetY = { -it }, animationSpec = spring(dampingRatio = 0.8f, stiffness = 320f)) +
-                                             fadeIn(tween(200))).togetherWith(
-                                                fadeOut(tween(150))
+                                            (slideInVertically(initialOffsetY = { -it }, animationSpec = actionSpatialOffsetSpec) +
+                                             fadeIn(actionEffectsSpec)).togetherWith(
+                                                fadeOut(actionFastEffectsSpec)
                                             ).using(SizeTransform(clip = false))
                                         } else {
                                             // Droplet-like entrance: the action islands grow out of the title pill side
-                                            (expandHorizontally(expandFrom = Alignment.Start, animationSpec = spring(dampingRatio = 0.72f, stiffness = 280f)) +
-                                                fadeIn(tween(220)) +
-                                                scaleIn(initialScale = 0.4f, animationSpec = spring(dampingRatio = 0.58f, stiffness = 300f)))
+                                            (expandHorizontally(expandFrom = Alignment.Start, animationSpec = actionSpatialSizeSpec) +
+                                                fadeIn(actionEffectsSpec) +
+                                                scaleIn(initialScale = 0.4f, animationSpec = actionFastSpatialFloatSpec))
                                                 .togetherWith(
-                                                    shrinkHorizontally(shrinkTowards = Alignment.Start, animationSpec = spring(dampingRatio = 0.85f, stiffness = 340f)) +
-                                                        fadeOut(tween(170)) +
-                                                        scaleOut(targetScale = 0.4f, animationSpec = tween(170))
+                                                    shrinkHorizontally(shrinkTowards = Alignment.Start, animationSpec = actionSpatialSizeSpec) +
+                                                        fadeOut(actionFastEffectsSpec) +
+                                                        scaleOut(targetScale = 0.4f, animationSpec = actionFastSpatialFloatSpec)
                                                 )
                                                 .using(SizeTransform(clip = false))
                                         }
@@ -1032,7 +1037,7 @@ fun AppContent(
                                 .defaultMinSize(minHeight = searchBarHeight)
                                 .wrapContentHeight()
                                 .liquidGlass(isDark, borderRadius = 28.dp, alpha = 0.95f)
-                                .animateContentSize(spring(dampingRatio = 0.65f, stiffness = 180f))
+                                .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
                                 .padding(horizontal = 16.dp, vertical = if (isWide) 4.dp else 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1956,30 +1961,30 @@ fun AppContent(
             visible = toastMessage != null,
             enter = (androidx.compose.animation.slideInVertically(
                 initialOffsetY = { -it },
-                animationSpec = spring(dampingRatio = 0.62f, stiffness = 320f)
+                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
             ) + androidx.compose.animation.scaleIn(
                 initialScale = 0.78f,
-                animationSpec = spring(dampingRatio = 0.62f, stiffness = 320f)
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()
             ) + androidx.compose.animation.expandVertically(
                 expandFrom = Alignment.Top,
-                animationSpec = spring(dampingRatio = 0.62f, stiffness = 320f)
+                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
             ) + androidx.compose.animation.expandHorizontally(
                 expandFrom = Alignment.CenterHorizontally,
-                animationSpec = spring(dampingRatio = 0.62f, stiffness = 320f)
-            ) + androidx.compose.animation.fadeIn(tween(160))),
+                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+            ) + androidx.compose.animation.fadeIn(MaterialTheme.motionScheme.fastEffectsSpec())),
             exit = (androidx.compose.animation.slideOutVertically(
                 targetOffsetY = { -it },
-                animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()
             ) + androidx.compose.animation.scaleOut(
                 targetScale = 0.82f,
-                animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()
             ) + androidx.compose.animation.shrinkVertically(
                 shrinkTowards = Alignment.Top,
-                animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()
             ) + androidx.compose.animation.shrinkHorizontally(
                 shrinkTowards = Alignment.CenterHorizontally,
-                animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
-            ) + androidx.compose.animation.fadeOut(tween(120))),
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()
+            ) + androidx.compose.animation.fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
@@ -1996,7 +2001,7 @@ fun AppContent(
                         .wrapContentWidth()
                         .padding(horizontal = 20.dp)
                         .animateContentSize(
-                            animationSpec = spring(dampingRatio = 0.68f, stiffness = 380f),
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                             alignment = Alignment.Center
                         )
                         .clickable(

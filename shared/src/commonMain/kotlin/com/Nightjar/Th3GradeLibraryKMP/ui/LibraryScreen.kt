@@ -279,12 +279,9 @@ fun LibraryScreen(
                     itemsIndexed(items = filteredList, key = { _, item -> item.id }, contentType = { _, _ -> "library_item" }) { index, item ->
                         ContentCard(
                             modifier = Modifier.animateItem(
-                                fadeInSpec = tween(durationMillis = 240),
-                                fadeOutSpec = tween(durationMillis = 180),
-                                placementSpec = spring(
-                                    dampingRatio = 0.82f,
-                                    stiffness = 300f
-                                )
+                                fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                                placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
                             ),
                             item = item,
                             isGridView = isGridView,
@@ -498,7 +495,7 @@ fun LazyGridItemScope.ContentCard(
 ) {
     val cardCornerRadius by animateDpAsState(
         targetValue = if (isGridView) 20.dp else 24.dp,
-        animationSpec = spring(dampingRatio = 0.82f, stiffness = 280f),
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "cardCornerRadius"
     )
     val sharedTransitionScope = LocalSharedTransitionScope.current
@@ -506,27 +503,21 @@ fun LazyGridItemScope.ContentCard(
     val isReturningFromPdf = com.Nightjar.Th3GradeLibraryKMP.theme.LocalIsReturningFromPdf.current
     val isThisCardTarget = (TransitionTargetTracker.activeTargetId == "card_${item.id}" || TransitionTargetTracker.activeTargetId == item.id)
 
+    val cardBoundsSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.geometry.Rect>()
+    val cardEnterEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val cardExitEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val cardSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>()
+
     val sharedBoundsModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
                 sharedContentState = rememberSharedContentState(key = "card_${item.id}"),
                 animatedVisibilityScope = animatedVisibilityScope,
-                enter = androidx.compose.animation.fadeIn(
-                    animationSpec = androidx.compose.animation.core.tween(
-                        durationMillis = 180,
-                        delayMillis = 50,
-                        easing = androidx.compose.animation.core.FastOutSlowInEasing
-                    )
-                ),
-                exit = androidx.compose.animation.fadeOut(
-                    animationSpec = androidx.compose.animation.core.tween(
-                        durationMillis = 150,
-                        easing = androidx.compose.animation.core.FastOutSlowInEasing
-                    )
-                ),
+                enter = androidx.compose.animation.fadeIn(animationSpec = cardEnterEffectsSpec),
+                exit = androidx.compose.animation.fadeOut(animationSpec = cardExitEffectsSpec),
                 renderInOverlayDuringTransition = true,
                 clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(cardCornerRadius)),
-                boundsTransform = { _, _ -> spring(dampingRatio = 0.82f, stiffness = 280f) },
+                boundsTransform = { _, _ -> cardBoundsSpec },
                 resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds
             )
         }
@@ -537,19 +528,14 @@ fun LazyGridItemScope.ContentCard(
             Modifier.sharedBounds(
                 sharedContentState = rememberSharedContentState(key = "cover_img_${item.id}"),
                 animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spring(dampingRatio = 0.82f, stiffness = 280f) },
+                boundsTransform = { _, _ -> cardBoundsSpec },
                 resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds
             )
         }
     } else Modifier
 
     val contentSizeModifier = if (!isReturningFromPdf && !isThisCardTarget) {
-        Modifier.animateContentSize(
-            animationSpec = spring(
-                dampingRatio = 0.82f,
-                stiffness = 300f
-            )
-        )
+        Modifier.animateContentSize(animationSpec = cardSizeSpec)
     } else Modifier
 
     Box(
@@ -570,8 +556,8 @@ fun LazyGridItemScope.ContentCard(
         AnimatedContent(
             targetState = isGridView,
             transitionSpec = {
-                (fadeIn(animationSpec = tween(220, delayMillis = 60)) togetherWith
-                 fadeOut(animationSpec = tween(160)))
+                (fadeIn(animationSpec = cardEnterEffectsSpec) togetherWith
+                 fadeOut(animationSpec = cardExitEffectsSpec))
                     .using(SizeTransform(clip = false, sizeAnimationSpec = { _, _ ->
                         spring(dampingRatio = 0.82f, stiffness = 280f)
                     }))

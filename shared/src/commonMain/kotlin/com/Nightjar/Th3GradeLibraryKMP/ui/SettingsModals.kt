@@ -806,7 +806,7 @@ fun ThemeOptionButton(
 ) {
     val textColor by androidx.compose.animation.animateColorAsState(
         targetValue = if (isSelected) MaterialTheme.colorScheme.primary.contrastingTextColor() else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = androidx.compose.animation.core.tween(durationMillis = 220),
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "theme_text_color"
     )
 
