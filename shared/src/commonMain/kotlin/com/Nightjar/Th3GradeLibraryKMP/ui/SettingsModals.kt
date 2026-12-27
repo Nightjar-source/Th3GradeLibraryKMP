@@ -42,6 +42,8 @@ import com.Nightjar.Th3GradeLibraryKMP.theme.liquidGlass
 
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
@@ -311,19 +313,30 @@ fun AppSettingsModal(
                                 modifier = Modifier.padding(horizontal = SheetHorizontalInset)
                             )
                             Spacer(modifier = Modifier.height(10.dp))
+                            var localPureWhite by remember { mutableStateOf(settings.pureWhiteMode) }
+                            LaunchedEffect(settings.pureWhiteMode) { localPureWhite = settings.pureWhiteMode }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = SheetHorizontalInset)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                                    .toggleable(
+                                        value = localPureWhite,
+                                        role = Role.Switch,
+                                        onValueChange = { next ->
+                                            localPureWhite = next
+                                            onUpdateSettings(settings.copy(pureWhiteMode = next))
+                                        }
+                                    )
                                     .padding(horizontal = 16.dp, vertical = 10.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("تفعيل الأبيض الصافي", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                                Text("تفعيل الأبيض الصافي", fontWeight = FontWeight.Medium, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
                                 Switch(
-                                    checked = settings.pureWhiteMode,
-                                    onCheckedChange = { onUpdateSettings(settings.copy(pureWhiteMode = it)) }
+                                    checked = localPureWhite,
+                                    onCheckedChange = null
                                 )
                             }
 
@@ -349,19 +362,30 @@ fun AppSettingsModal(
                                 modifier = Modifier.padding(horizontal = SheetHorizontalInset)
                             )
                             Spacer(modifier = Modifier.height(10.dp))
+                            var localPureBlack by remember { mutableStateOf(settings.pureBlackMode) }
+                            LaunchedEffect(settings.pureBlackMode) { localPureBlack = settings.pureBlackMode }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = SheetHorizontalInset)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                                    .toggleable(
+                                        value = localPureBlack,
+                                        role = Role.Switch,
+                                        onValueChange = { next ->
+                                            localPureBlack = next
+                                            onUpdateSettings(settings.copy(pureBlackMode = next))
+                                        }
+                                    )
                                     .padding(horizontal = 16.dp, vertical = 10.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("تفعيل الأسود النقي", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                                Text("تفعيل الأسود النقي", fontWeight = FontWeight.Medium, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
                                 Switch(
-                                    checked = settings.pureBlackMode,
-                                    onCheckedChange = { onUpdateSettings(settings.copy(pureBlackMode = it)) }
+                                    checked = localPureBlack,
+                                    onCheckedChange = null
                                 )
                             }
 
@@ -382,30 +406,30 @@ fun AppSettingsModal(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    val dynamicRowSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    var localMaterialYou by remember { mutableStateOf(settings.useMaterialYou) }
+                    LaunchedEffect(settings.useMaterialYou) { localMaterialYou = settings.useMaterialYou }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = SheetHorizontalInset)
-                            .expressiveButtonMorph(
-                                restRadius = 14.dp,
-                                pressedRadius = 10.dp,
-                                pressedScale = 0.97f,
-                                interactionSource = dynamicRowSource,
-                                backgroundColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                            .toggleable(
+                                value = localMaterialYou,
+                                role = Role.Switch,
+                                onValueChange = { next ->
+                                    localMaterialYou = next
+                                    onUpdateSettings(settings.copy(useMaterialYou = next))
+                                }
                             )
-                            .clickable(
-                                interactionSource = dynamicRowSource,
-                                indication = null
-                            ) { onUpdateSettings(settings.copy(useMaterialYou = !settings.useMaterialYou)) }
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("تفعيل الألوان الديناميكية", fontWeight = FontWeight.Medium, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
                         Switch(
-                            checked = settings.useMaterialYou,
-                            onCheckedChange = { onUpdateSettings(settings.copy(useMaterialYou = it)) }
+                            checked = localMaterialYou,
+                            onCheckedChange = null
                         )
                     }
 

@@ -152,21 +152,55 @@ fun App(
                         }
                     )
                 } else {
+                    val themeVisualKey = "${isDarkTheme}_${appSettings.pureBlackMode}_${appSettings.pureWhiteMode}_$seedColorHex"
+                    val previousThemeKey = remember { mutableStateOf(themeVisualKey) }
+                    val themeWaveProgress = remember { androidx.compose.animation.core.Animatable(1f) }
+                    val themeWaveSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+                    val themeWaveColor = MaterialTheme.colorScheme.primary
+                    LaunchedEffect(themeVisualKey) {
+                        if (previousThemeKey.value != themeVisualKey) {
+                            previousThemeKey.value = themeVisualKey
+                            themeWaveProgress.snapTo(0f)
+                            themeWaveProgress.animateTo(1f, animationSpec = themeWaveSpec)
+                        }
+                    }
                     Surface(
                         modifier = Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background
                     ) {
-                        AppContent(
-                            platformActionHandler = platformActionHandler,
-                            isDark = isDarkTheme,
-                            initialBookId = initialBookId,
-                            initialIsNote = initialIsNote,
-                            initialPage = initialPage,
-                            initialSearchQuery = initialSearchQuery,
-                            isProcessDeath = isProcessDeath,
-                            onIntentConsumed = onIntentConsumed,
-                            bottomBannerAd = bottomBannerAd
-                        )
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            AppContent(
+                                platformActionHandler = platformActionHandler,
+                                isDark = isDarkTheme,
+                                initialBookId = initialBookId,
+                                initialIsNote = initialIsNote,
+                                initialPage = initialPage,
+                                initialSearchQuery = initialSearchQuery,
+                                isProcessDeath = isProcessDeath,
+                                onIntentConsumed = onIntentConsumed,
+                                bottomBannerAd = bottomBannerAd
+                            )
+                            if (themeWaveProgress.value < 0.999f) {
+                                // Clean Telegram-style radial ring wave (zero white strobe over controls)
+                                androidx.compose.foundation.Canvas(
+                                    modifier = Modifier.fillMaxSize().zIndex(999f)
+                                ) {
+                                    val p = themeWaveProgress.value
+                                    val maxRadius = kotlin.math.sqrt(size.width * size.width + size.height * size.height) * 1.05f
+                                    val radius = (maxRadius * p).coerceAtLeast(1f)
+                                    val center = Offset(size.width * 0.5f, size.height * 0.72f)
+                                    val fade = ((1f - p) * (1f - p)).coerceIn(0f, 1f)
+                                    drawCircle(
+                                        color = themeWaveColor.copy(alpha = fade * 0.20f),
+                                        radius = radius,
+                                        center = center,
+                                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                                            width = (56f * (1f - p * 0.6f)).coerceAtLeast(2f)
+                                        )
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -509,7 +543,7 @@ fun AppContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .nestedScroll(nestedScrollConnection)
-                        .oneUiReachability(enabled = page == "bookmarks"),
+                        .oneUiReachability(enabled = page != "news" && page != "pdf"),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     Box(
