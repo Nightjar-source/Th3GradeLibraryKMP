@@ -538,6 +538,9 @@ fun MorphingButton(
     containerColor: Color = MaterialTheme.colorScheme.primary,
     contentColor: Color = MaterialTheme.colorScheme.onPrimary,
     border: androidx.compose.foundation.BorderStroke? = null,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+    minWidth: Dp = 64.dp,
+    minHeight: Dp = 40.dp,
     content: @Composable RowScope.() -> Unit
 ) {
     val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -586,8 +589,8 @@ fun MorphingButton(
         ) {
             Row(
                 Modifier
-                    .defaultMinSize(minWidth = 64.dp, minHeight = 40.dp)
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                    .defaultMinSize(minWidth = minWidth, minHeight = minHeight)
+                    .padding(contentPadding),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
                 content = content

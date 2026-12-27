@@ -80,6 +80,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.ui.composed
 import androidx.compose.ui.unit.lerp
 import com.Nightjar.Th3GradeLibraryKMP.theme.LocalIsLowEndDevice
+import androidx.compose.foundation.overscroll
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.ui.draw.drawBehind
 import com.Nightjar.Th3GradeLibraryKMP.theme.LocalScreenEntranceKey
 import com.Nightjar.Th3GradeLibraryKMP.theme.LocalIsReturningFromPdf
@@ -134,12 +136,14 @@ fun LibraryScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.TopCenter
                 ) {
+                    val homeOverscrollEffect = rememberOverscrollEffect()
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .widthIn(max = 800.dp)
                             .padding(horizontal = 16.dp)
-                            .verticalScroll(scrollState),
+                            .overscroll(homeOverscrollEffect)
+                            .verticalScroll(state = scrollState, overscrollEffect = homeOverscrollEffect),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Spacer(modifier = Modifier.height(dynamicTopPadding))

@@ -211,12 +211,20 @@ fun AppSettingsModal(
                                 modifier = Modifier.size(40.dp),
                                 restRadius = 20.dp,
                                 pressedRadius = 12.dp,
-                                pressedScale = 0.92f,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                pressedScale = 0.90f,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 contentColor = MaterialTheme.colorScheme.onSurface,
-                                border = null
+                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                                contentPadding = PaddingValues(0.dp),
+                                minWidth = 40.dp,
+                                minHeight = 40.dp
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "إغلاق", modifier = Modifier.size(20.dp))
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "إغلاق",
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(20.dp)
+                                )
                             }
                         }
 
@@ -369,16 +377,27 @@ fun AppSettingsModal(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
 
+                    val dynamicRowSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = SheetHorizontalInset)
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                            .expressiveButtonMorph(
+                                restRadius = 14.dp,
+                                pressedRadius = 10.dp,
+                                pressedScale = 0.97f,
+                                interactionSource = dynamicRowSource,
+                                backgroundColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                            )
+                            .clickable(
+                                interactionSource = dynamicRowSource,
+                                indication = null
+                            ) { onUpdateSettings(settings.copy(useMaterialYou = !settings.useMaterialYou)) }
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("تفعيل الألوان الديناميكية", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                        Text("تفعيل الألوان الديناميكية", fontWeight = FontWeight.Medium, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
                         Switch(
                             checked = settings.useMaterialYou,
                             onCheckedChange = { onUpdateSettings(settings.copy(useMaterialYou = it)) }
@@ -567,12 +586,20 @@ fun NewsSettingsModal(
                                 modifier = Modifier.size(40.dp),
                                 restRadius = 20.dp,
                                 pressedRadius = 12.dp,
-                                pressedScale = 0.92f,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                pressedScale = 0.90f,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 contentColor = MaterialTheme.colorScheme.onSurface,
-                                border = null
+                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                                contentPadding = PaddingValues(0.dp),
+                                minWidth = 40.dp,
+                                minHeight = 40.dp
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "إغلاق", modifier = Modifier.size(20.dp))
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "إغلاق",
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(20.dp)
+                                )
                             }
                         }
 
