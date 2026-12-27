@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.overscroll
-import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Book
@@ -70,14 +68,12 @@ fun AboutScreen(
         val statusBarHeight = WindowInsets.statusBars.add(WindowInsets.captionBar).asPaddingValues().calculateTopPadding()
         val dynamicTopPadding = statusBarHeight + com.Nightjar.Th3GradeLibraryKMP.adaptation.AdaptiveLayout.topBarHeight(heightClass, adaptiveInfo.windowSizeClass.windowWidthSizeClass) + 12.dp
 
-        val overscrollEffect = rememberOverscrollEffect()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 800.dp)
                 .padding(horizontal = 16.dp)
-                .overscroll(overscrollEffect)
-                .verticalScroll(state = scrollState, overscrollEffect = overscrollEffect),
+                .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(modifier = Modifier.height(dynamicTopPadding))

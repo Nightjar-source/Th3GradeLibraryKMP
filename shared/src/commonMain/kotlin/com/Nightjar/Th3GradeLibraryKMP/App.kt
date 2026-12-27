@@ -186,7 +186,7 @@ fun App(
                                     modifier = Modifier.fillMaxSize().zIndex(999f)
                                 ) {
                                     val p = themeWaveProgress.value
-                                    val maxRadius = kotlin.math.hypot(size.width.toDouble(), size.height.toDouble()).toFloat() * 1.05f
+                                    val maxRadius = kotlin.math.sqrt(size.width * size.width + size.height * size.height) * 1.05f
                                     val radius = maxRadius * p
                                     val center = Offset(size.width * 0.5f, size.height * 0.78f)
                                     val fade = (1f - p).coerceIn(0f, 1f)
@@ -1997,34 +1997,29 @@ fun AppContent(
 
         // Global Toast Notification (Fluid Dynamic Island below TopBar across ALL screens)
         val dynamicIslandTopPadding = WindowInsets.statusBars.add(WindowInsets.captionBar).asPaddingValues().calculateTopPadding() + (if (isWide) 56.dp else 64.dp)
+        val toastVisibleState = remember { androidx.compose.animation.core.MutableTransitionState(false) }
+        toastVisibleState.targetState = (toastMessage != null)
+        // caliq5-style Fluid Liquid Dynamic Island drop-in/out (zero clipping, silky floating motion)
         androidx.compose.animation.AnimatedVisibility(
-            visible = toastMessage != null,
-            enter = (androidx.compose.animation.slideInVertically(
-                initialOffsetY = { -it },
-                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+            visibleState = toastVisibleState,
+            enter = androidx.compose.animation.slideInVertically(
+                initialOffsetY = { -it - 800 },
+                animationSpec = spring(dampingRatio = 0.65f, stiffness = 220f)
             ) + androidx.compose.animation.scaleIn(
-                initialScale = 0.78f,
-                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()
-            ) + androidx.compose.animation.expandVertically(
-                expandFrom = Alignment.Top,
-                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-            ) + androidx.compose.animation.expandHorizontally(
-                expandFrom = Alignment.CenterHorizontally,
-                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-            ) + androidx.compose.animation.fadeIn(MaterialTheme.motionScheme.fastEffectsSpec())),
-            exit = (androidx.compose.animation.slideOutVertically(
-                targetOffsetY = { -it },
-                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()
+                initialScale = 0.4f,
+                animationSpec = spring(dampingRatio = 0.65f, stiffness = 220f)
+            ) + androidx.compose.animation.fadeIn(
+                animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()
+            ),
+            exit = androidx.compose.animation.slideOutVertically(
+                targetOffsetY = { -it - 800 },
+                animationSpec = spring(dampingRatio = 0.72f, stiffness = 260f)
             ) + androidx.compose.animation.scaleOut(
-                targetScale = 0.82f,
-                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()
-            ) + androidx.compose.animation.shrinkVertically(
-                shrinkTowards = Alignment.Top,
-                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()
-            ) + androidx.compose.animation.shrinkHorizontally(
-                shrinkTowards = Alignment.CenterHorizontally,
-                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()
-            ) + androidx.compose.animation.fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())),
+                targetScale = 0.6f,
+                animationSpec = spring(dampingRatio = 0.72f, stiffness = 260f)
+            ) + androidx.compose.animation.fadeOut(
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()
+            ),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
