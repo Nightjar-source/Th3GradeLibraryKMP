@@ -9,7 +9,7 @@ on:
       tag_name:
         description: 'Tag name for release'
         required: false
-        default: 'v1.5.31'
+        default: 'v1.5.32'
 
 permissions:
   contents: write

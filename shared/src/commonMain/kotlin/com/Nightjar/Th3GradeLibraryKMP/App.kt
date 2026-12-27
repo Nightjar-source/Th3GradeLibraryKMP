@@ -777,11 +777,15 @@ fun AppContent(
                                         enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) + scaleIn(initialScale = 0.4f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) + expandHorizontally(expandFrom = Alignment.Start, animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
                                         exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + scaleOut(targetScale = 0.75f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec())
                                     ) {
+                                        val backBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                         IconButton(
                                             onClick = {
                                                 handleTopBarBack()
                                             },
-                                            modifier = Modifier.size(topBarHeight)
+                                            interactionSource = backBtnInteraction,
+                                            modifier = Modifier
+                                                .size(topBarHeight)
+                                                .expressiveButtonMorph(backBtnInteraction, baseCornerPercent = 50, pressedCornerPercent = 28)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.ChevronRight,
@@ -920,9 +924,13 @@ fun AppContent(
                                                     .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
                                                 contentAlignment = Alignment.Center
                                             ) {
+                                                val gridBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                                 IconButton(
                                                     onClick = { SyncEngine.saveGridView(!isGridView) },
-                                                    modifier = Modifier.size(topBarHeight)
+                                                    interactionSource = gridBtnInteraction,
+                                                    modifier = Modifier
+                                                        .size(topBarHeight)
+                                                        .expressiveButtonMorph(gridBtnInteraction, baseCornerPercent = 50, pressedCornerPercent = 28)
                                                 ) {
                                                     androidx.compose.animation.AnimatedContent(
                                                         targetState = isGridView,
@@ -947,9 +955,13 @@ fun AppContent(
                                                     .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
                                                 contentAlignment = Alignment.Center
                                             ) {
+                                                val searchBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                                 IconButton(
                                                     onClick = { isSearchOpen = !isSearchOpen },
-                                                    modifier = Modifier.size(topBarHeight)
+                                                    interactionSource = searchBtnInteraction,
+                                                    modifier = Modifier
+                                                        .size(topBarHeight)
+                                                        .expressiveButtonMorph(searchBtnInteraction, baseCornerPercent = 50, pressedCornerPercent = 28)
                                                 ) {
                                                     androidx.compose.animation.AnimatedContent(
                                                         targetState = isSearchOpen,
@@ -974,9 +986,13 @@ fun AppContent(
                                                     .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
                                                 contentAlignment = Alignment.Center
                                             ) {
+                                                val newsSettingsBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                                 IconButton(
                                                     onClick = { isNewsSettingsOpen = true },
-                                                    modifier = Modifier.size(topBarHeight)
+                                                    interactionSource = newsSettingsBtnInteraction,
+                                                    modifier = Modifier
+                                                        .size(topBarHeight)
+                                                        .expressiveButtonMorph(newsSettingsBtnInteraction, baseCornerPercent = 50, pressedCornerPercent = 28)
                                                 ) {
                                                     Icon(
                                                         Icons.Default.Settings,
@@ -1142,7 +1158,9 @@ fun AppContent(
                                 }
                             }
                             
+                            val voiceBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                             IconButton(
+                                interactionSource = voiceBtnInteraction,
                                 onClick = {
                                     if (!isListening) {
                                         isListening = true
@@ -1161,6 +1179,7 @@ fun AppContent(
                                 },
                                 modifier = Modifier
                                     .size(if (isWide) 36.dp else 40.dp)
+                                    .expressiveButtonMorph(voiceBtnInteraction, baseCornerPercent = 50, pressedCornerPercent = 28)
                                     .graphicsLayer {
                                         val s = if (isListening) pulseAnim.value else 1f
                                         scaleX = s
