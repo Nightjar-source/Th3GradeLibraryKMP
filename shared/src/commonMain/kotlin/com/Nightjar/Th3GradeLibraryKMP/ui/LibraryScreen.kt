@@ -134,14 +134,12 @@ fun LibraryScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.TopCenter
                 ) {
-                    val minScrollHeight = maxHeight + 1.dp
                     Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 800.dp)
-                            .defaultMinSize(minHeight = minScrollHeight)
-                            .padding(horizontal = 16.dp)
-                            .verticalScroll(scrollState),
+                            .fillMaxSize()
+                            .verticalScroll(scrollState)
+                            .defaultMinSize(minHeight = maxHeight + 48.dp)
+                            .padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Spacer(modifier = Modifier.height(dynamicTopPadding))
