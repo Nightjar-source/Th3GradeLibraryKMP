@@ -17,6 +17,7 @@ import androidx.core.content.getSystemService
 object NotificationHelper {
     const val CHANNEL_SILENT_ID = "news_sync_channel_silent_v2"
     const val CHANNEL_SOUND_ID = "news_sync_channel_sound_v2"
+    const val CHANNEL_SYNC_BG_ID = "news_sync_bg_channel_v1"
     const val CHANNEL_NAME = "أخبار المكتبة"
     const val SUMMARY_NOTIFICATION_ID = 0
 
@@ -42,6 +43,20 @@ object NotificationHelper {
                 nm.createNotificationChannel(silentChannel)
             }
             
+            // 1b. Dedicated low-importance channel for background WorkManager sync
+            if (nm.getNotificationChannel(CHANNEL_SYNC_BG_ID) == null) {
+                val bgChannel = NotificationChannel(
+                    CHANNEL_SYNC_BG_ID,
+                    "مزامنة الأخبار بالخلفية",
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = "إشعار صامت ومنخفض الأولوية أثناء فحص الأخبار بالخلفية"
+                    enableVibration(false)
+                    setSound(null, null)
+                }
+                nm.createNotificationChannel(bgChannel)
+            }
+
             // 2. Sound Channel
             if (nm.getNotificationChannel(CHANNEL_SOUND_ID) == null) {
                 val soundUri = getCustomSoundUri(context)
@@ -66,11 +81,12 @@ object NotificationHelper {
 
     fun getSyncNotification(context: Context): android.app.Notification {
         ensureNotificationChannels(context)
-        return NotificationCompat.Builder(context, CHANNEL_SILENT_ID)
+        return NotificationCompat.Builder(context, CHANNEL_SYNC_BG_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("جاري تحديث البيانات...")
             .setContentText("يتم الآن جلب آخر الأخبار في الخلفية.")
             .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setSilent(true)
             .setOngoing(true)
             .build()
     }
