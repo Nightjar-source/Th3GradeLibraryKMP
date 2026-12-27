@@ -132,13 +132,16 @@ fun App(
             val isDirectShortcutLaunch = initialBookId != null || (initialPage != null && initialPage != "home")
             var showSplash by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(!isDirectShortcutLaunch) }
 
+            val splashEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+            val splashFastEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+            val splashSpatialSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
             androidx.compose.animation.AnimatedContent(
                 targetState = showSplash,
                 transitionSpec = {
-                    (androidx.compose.animation.fadeIn(animationSpec = androidx.compose.animation.core.tween(500)) +
-                     androidx.compose.animation.scaleIn(initialScale = 0.95f, animationSpec = androidx.compose.animation.core.spring(0.8f, 100f))) togetherWith
-                    (androidx.compose.animation.fadeOut(animationSpec = androidx.compose.animation.core.tween(250)) +
-                     androidx.compose.animation.scaleOut(targetScale = 1.02f, animationSpec = androidx.compose.animation.core.tween(250)))
+                    (androidx.compose.animation.fadeIn(animationSpec = splashEffectsSpec) +
+                     androidx.compose.animation.scaleIn(initialScale = 0.95f, animationSpec = splashSpatialSpec)) togetherWith
+                    (androidx.compose.animation.fadeOut(animationSpec = splashFastEffectsSpec) +
+                     androidx.compose.animation.scaleOut(targetScale = 1.02f, animationSpec = splashSpatialSpec))
                 },
                 label = "SplashTransition"
             ) { isSplash ->
@@ -239,7 +242,7 @@ fun AppContent(
     var isBottomBarVisible by remember { mutableStateOf(true) }
     val bottomBarOffsetHeightPx by animateFloatAsState(
         targetValue = if (isBottomBarVisible) 0f else bottomBarHeightPx,
-        animationSpec = tween(350, easing = FastOutSlowInEasing),
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "bottomBarOffset"
     )
 
@@ -516,6 +519,9 @@ fun AppContent(
                     ) {
                         val screenEntranceSeenMap = remember { mutableMapOf<String, androidx.compose.runtime.snapshots.SnapshotStateMap<String, Boolean>>() }
                         val saveableStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+                        val pageSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+                        val pageEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                        val pageFastEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
                         androidx.compose.animation.AnimatedContent(
                             targetState = page,
                             modifier = Modifier.fillMaxSize(),
@@ -523,23 +529,20 @@ fun AppContent(
                                 val isToPdf = targetState == "pdf"
                                 val isFromPdf = initialState == "pdf"
                                 if (isToPdf) {
-                                    (fadeIn(animationSpec = tween(durationMillis = 140, easing = androidx.compose.animation.core.FastOutSlowInEasing))).togetherWith(
-                                        fadeOut(animationSpec = tween(durationMillis = 140, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                                    fadeIn(animationSpec = pageFastEffectsSpec).togetherWith(
+                                        fadeOut(animationSpec = pageFastEffectsSpec)
                                     ).apply { targetContentZIndex = 50f }
                                 } else if (isFromPdf) {
-                                    (fadeIn(animationSpec = tween(durationMillis = 150, easing = androidx.compose.animation.core.FastOutSlowInEasing))).togetherWith(
-                                        fadeOut(animationSpec = tween(durationMillis = 150, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                                    fadeIn(animationSpec = pageFastEffectsSpec).togetherWith(
+                                        fadeOut(animationSpec = pageFastEffectsSpec)
                                     ).apply { targetContentZIndex = -1f }
                                 } else {
                                     val pageOrder = listOf("home", "list", "news", "bookmarks", "shortcuts", "about")
                                     val initialIndex = pageOrder.indexOf(initialState).takeIf { it >= 0 } ?: 0
                                     val targetIndex = pageOrder.indexOf(targetState).takeIf { it >= 0 } ?: 0
-                                    val fluidEasing = androidx.compose.animation.core.CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
-                                    val slideSpec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(durationMillis = 350, easing = fluidEasing)
-                                    val fadeSpec = androidx.compose.animation.core.tween<Float>(durationMillis = 260, easing = androidx.compose.animation.core.FastOutSlowInEasing)
                                     val direction = if (isNavigatingBack || targetIndex < initialIndex) 1 else -1
-                                    (slideInHorizontally(initialOffsetX = { fullWidth -> fullWidth * direction }, animationSpec = slideSpec) + fadeIn(animationSpec = fadeSpec)).togetherWith(
-                                        slideOutHorizontally(targetOffsetX = { fullWidth -> -fullWidth * direction }, animationSpec = slideSpec) + fadeOut(animationSpec = fadeSpec)
+                                    (slideInHorizontally(initialOffsetX = { fullWidth -> fullWidth * direction }, animationSpec = pageSpatialSpec) + fadeIn(animationSpec = pageEffectsSpec)).togetherWith(
+                                        slideOutHorizontally(targetOffsetX = { fullWidth -> -fullWidth * direction }, animationSpec = pageSpatialSpec) + fadeOut(animationSpec = pageFastEffectsSpec)
                                     )
                                 }
                             },
@@ -688,8 +691,8 @@ fun AppContent(
                 // --- Floating App Bar (Always visible except PDF, WebView, and Onboarding) ---
                 androidx.compose.animation.AnimatedVisibility(
                     visible = !showOnboarding && page != "pdf" && page != "web",
-                    enter = slideInVertically(animationSpec = spring(dampingRatio = 0.76f, stiffness = 280f)) { -it } + fadeIn(tween(260)),
-                    exit = slideOutVertically(animationSpec = spring(dampingRatio = 0.76f, stiffness = 280f)) { -it } + fadeOut(tween(220)),
+                    enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) { -it } + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                    exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) { -it } + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
                     modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().zIndex(200f).then(
                         if (LocalSharedTransitionScope.current != null) {
                             with(LocalSharedTransitionScope.current!!) {
@@ -1130,11 +1133,13 @@ fun AppContent(
                                     ),
                                 enabled = !isClearingAnimation
                             ) {
+                                val micSpatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+                                val micEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
                                 androidx.compose.animation.AnimatedContent(
                                     targetState = isListening,
                                     transitionSpec = {
-                                        (androidx.compose.animation.scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = 0.55f, stiffness = 320f)) + androidx.compose.animation.fadeIn(tween(160))) togetherWith
-                                        (androidx.compose.animation.scaleOut(targetScale = 1.4f, animationSpec = tween(170)) + androidx.compose.animation.fadeOut(tween(140)))
+                                        (androidx.compose.animation.scaleIn(initialScale = 0.5f, animationSpec = micSpatialSpec) + androidx.compose.animation.fadeIn(micEffectsSpec)) togetherWith
+                                        (androidx.compose.animation.scaleOut(targetScale = 1.4f, animationSpec = micSpatialSpec) + androidx.compose.animation.fadeOut(micEffectsSpec))
                                     }
                                 ) { listening ->
                                     Icon(
@@ -1148,13 +1153,13 @@ fun AppContent(
 
                             androidx.compose.animation.AnimatedVisibility(
                                 visible = (searchQuery.isNotEmpty() || isClearingAnimation) && !isListening,
-                                enter = androidx.compose.animation.fadeIn(animationSpec = tween(220)) + 
-                                        androidx.compose.animation.scaleIn(initialScale = 0.8f, animationSpec = spring(dampingRatio = 0.7f, stiffness = 200f)) +
-                                        androidx.compose.animation.expandHorizontally(expandFrom = Alignment.End, animationSpec = spring(dampingRatio = 0.8f, stiffness = 250f)),
-                                exit = androidx.compose.animation.fadeOut(animationSpec = tween(200)) + 
-                                       androidx.compose.animation.scaleOut(targetScale = 0.5f, animationSpec = tween(200)) + 
-                                       androidx.compose.animation.slideOutVertically(targetOffsetY = { it / 2 }, animationSpec = tween(200)) +
-                                       androidx.compose.animation.shrinkHorizontally(shrinkTowards = Alignment.End, animationSpec = tween(200))
+                                enter = androidx.compose.animation.fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) + 
+                                        androidx.compose.animation.scaleIn(initialScale = 0.8f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) +
+                                        androidx.compose.animation.expandHorizontally(expandFrom = Alignment.End, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
+                                exit = androidx.compose.animation.fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) + 
+                                       androidx.compose.animation.scaleOut(targetScale = 0.5f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) + 
+                                       androidx.compose.animation.slideOutVertically(targetOffsetY = { it / 2 }, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) +
+                                       androidx.compose.animation.shrinkHorizontally(shrinkTowards = Alignment.End, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec())
                             ) {
                                 val clearSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                 IconButton(
@@ -1193,7 +1198,7 @@ fun AppContent(
         val targetBannerBottomPadding = if (hasBottomNavBar && isBottomBarVisible) 78.dp else 0.dp
         val rawAnimatedBannerBottomPadding by animateDpAsState(
             targetValue = targetBannerBottomPadding,
-            animationSpec = spring(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy, stiffness = 300f),
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
             label = "bannerBottomPadding"
         )
         val animatedBannerBottomPadding = rawAnimatedBannerBottomPadding.coerceAtLeast(0.dp)
@@ -1201,8 +1206,8 @@ fun AppContent(
         // --- Bottom Banner Ad (Google AdMob Anchored Adaptive Banner - Positioned ABOVE bottom nav bar) ---
         androidx.compose.animation.AnimatedVisibility(
             visible = !showOnboarding && page != "pdf" && bottomBannerAd != null && !com.Nightjar.Th3GradeLibraryKMP.ui.TransitionTargetTracker.isTransitionActive,
-            enter = slideInVertically(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f)) { it } + fadeIn(tween(250)),
-            exit = slideOutVertically(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f)) { it } + fadeOut(tween(200)),
+            enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) { it } + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+            exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) { it } + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
@@ -1230,8 +1235,8 @@ fun AppContent(
         // --- Mobile Bottom Navigation Capsule (Only visible on small screens and main tabs) ---
         androidx.compose.animation.AnimatedVisibility(
             visible = hasBottomNavBar,
-            enter = slideInVertically(animationSpec = spring(dampingRatio = 0.76f, stiffness = 280f)) { it } + fadeIn(tween(260)),
-            exit = slideOutVertically(animationSpec = spring(dampingRatio = 0.76f, stiffness = 280f)) { it } + fadeOut(tween(220)),
+            enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) { it } + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+            exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) { it } + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().zIndex(200f).then(
                 if (LocalSharedTransitionScope.current != null) {
                     with(LocalSharedTransitionScope.current!!) {

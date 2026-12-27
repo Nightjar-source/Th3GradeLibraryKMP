@@ -145,10 +145,8 @@ fun Modifier.bounceClick(
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (isPressed) 0.96f else 1f,
-        animationSpec = androidx.compose.animation.core.spring(
-            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
-            stiffness = androidx.compose.animation.core.Spring.StiffnessHigh
-        )
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "bounce_click_scale"
     )
     return this
         .graphicsLayer {
@@ -178,12 +176,12 @@ fun Modifier.expressiveButtonMorph(
     val isPressed by interactionSource.collectIsPressedAsState()
     val cornerRadius by androidx.compose.animation.core.animateDpAsState(
         targetValue = if (isPressed) pressedRadius else restRadius,
-        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.52f, stiffness = 420f),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "expressive_corner_morph"
     )
     val scale by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (isPressed) pressedScale else 1.0f,
-        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.52f, stiffness = 420f),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "expressive_scale_morph"
     )
     val shape = RoundedCornerShape(cornerRadius.coerceAtLeast(0.dp))
@@ -229,16 +227,14 @@ fun Modifier.screenEntranceStagger(index: Int = 0, itemId: String? = null): Modi
     val animProgress = androidx.compose.runtime.remember(screenKey, itemKey) { androidx.compose.animation.core.Animatable(0f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val offsetYPx = androidx.compose.runtime.remember(density) { with(density) { 14.dp.toPx() } }
+    val entranceSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
     androidx.compose.runtime.LaunchedEffect(screenKey, itemKey) {
         val staggerDelay = ((index % 8).coerceIn(0, 7) * 24L)
         if (staggerDelay > 0) kotlinx.coroutines.delay(staggerDelay)
         animProgress.animateTo(
             targetValue = 1f,
-            animationSpec = androidx.compose.animation.core.spring(
-                dampingRatio = 0.76f, // Ultra-moist fluid organic spring (كالجبنة)
-                stiffness = 320f
-            )
+            animationSpec = entranceSpec
         )
         seenMap?.put(itemKey, true)
     }
@@ -276,7 +272,7 @@ val KufiReemFontFamily: FontFamily
  */
 @Composable
 fun animateColorScheme(targetColorScheme: ColorScheme): ColorScheme {
-    val animationSpec = tween<Color>(durationMillis = 350, easing = LinearOutSlowInEasing)
+    val animationSpec = MotionScheme.expressive().defaultEffectsSpec<Color>()
     
     val primary = animateColorAsState(targetColorScheme.primary, animationSpec).value
     val onPrimary = animateColorAsState(targetColorScheme.onPrimary, animationSpec).value
@@ -552,12 +548,12 @@ fun MorphingButton(
 
     val cornerRadius by androidx.compose.animation.core.animateDpAsState(
         targetValue = if (isMorphActive) pressedRadius else restRadius,
-        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.52f, stiffness = 420f),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "expressive_corner_morph"
     )
     val scale by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (isMorphActive) pressedScale else 1.0f,
-        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.52f, stiffness = 420f),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "expressive_scale_morph"
     )
 
