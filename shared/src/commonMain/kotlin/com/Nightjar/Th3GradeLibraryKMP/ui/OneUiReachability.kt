@@ -62,7 +62,7 @@ fun Modifier.oneUiReachability(enabled: Boolean = true): Modifier {
                 onDragStart = { velocityTracker.resetTracking() },
                 onDragEnd = {
                     val h = heightState.floatValue
-                    val max = if (h > 0f) h * 0.42f else 600f
+                    val max = if (h > 0f) h * 0.24f else 360f
                     val velocityY = velocityTracker.calculateVelocity().y
                     val target = when {
                         velocityY > 650f && offset.value > 0f -> max
@@ -85,7 +85,7 @@ fun Modifier.oneUiReachability(enabled: Boolean = true): Modifier {
                 },
                 onVerticalDrag = { change, dragAmount ->
                     val h = heightState.floatValue
-                    val max = if (h > 0f) h * 0.42f else 600f
+                    val max = if (h > 0f) h * 0.24f else 360f
                     val startY = change.previousPosition.y
                     val inBottomZone = h > 0f && startY >= h * 0.72f
                     val current = offset.value

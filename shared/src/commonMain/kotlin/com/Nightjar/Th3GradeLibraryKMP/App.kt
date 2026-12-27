@@ -152,61 +152,21 @@ fun App(
                         }
                     )
                 } else {
-                    val themeVisualKey = "${isDarkTheme}_${appSettings.pureBlackMode}_${appSettings.pureWhiteMode}_$seedColorHex"
-                    val previousThemeKey = remember { mutableStateOf(themeVisualKey) }
-                    val themeWaveProgress = remember { androidx.compose.animation.core.Animatable(1f) }
-                    val themeWaveSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
-                    val themeWaveColor = MaterialTheme.colorScheme.primary
-                    val themeSurfaceTint = MaterialTheme.colorScheme.surface
-                    LaunchedEffect(themeVisualKey) {
-                        if (previousThemeKey.value != themeVisualKey) {
-                            previousThemeKey.value = themeVisualKey
-                            themeWaveProgress.snapTo(0f)
-                            themeWaveProgress.animateTo(1f, animationSpec = themeWaveSpec)
-                        }
-                    }
                     Surface(
                         modifier = Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background
                     ) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            AppContent(
-                                platformActionHandler = platformActionHandler,
-                                isDark = isDarkTheme,
-                                initialBookId = initialBookId,
-                                initialIsNote = initialIsNote,
-                                initialPage = initialPage,
-                                initialSearchQuery = initialSearchQuery,
-                                isProcessDeath = isProcessDeath,
-                                onIntentConsumed = onIntentConsumed,
-                                bottomBannerAd = bottomBannerAd
-                            )
-                            if (themeWaveProgress.value < 0.999f) {
-                                androidx.compose.foundation.Canvas(
-                                    modifier = Modifier.fillMaxSize().zIndex(999f)
-                                ) {
-                                    val p = themeWaveProgress.value
-                                    val maxRadius = kotlin.math.sqrt(size.width * size.width + size.height * size.height) * 1.05f
-                                    val radius = maxRadius * p
-                                    val center = Offset(size.width * 0.5f, size.height * 0.78f)
-                                    val fade = (1f - p).coerceIn(0f, 1f)
-                                    drawCircle(
-                                        brush = Brush.radialGradient(
-                                            colors = listOf(
-                                                Color.Transparent,
-                                                themeSurfaceTint.copy(alpha = fade * 0.16f),
-                                                themeWaveColor.copy(alpha = fade * 0.30f),
-                                                Color.Transparent
-                                            ),
-                                            center = center,
-                                            radius = radius.coerceAtLeast(1f)
-                                        ),
-                                        radius = radius,
-                                        center = center
-                                    )
-                                }
-                            }
-                        }
+                        AppContent(
+                            platformActionHandler = platformActionHandler,
+                            isDark = isDarkTheme,
+                            initialBookId = initialBookId,
+                            initialIsNote = initialIsNote,
+                            initialPage = initialPage,
+                            initialSearchQuery = initialSearchQuery,
+                            isProcessDeath = isProcessDeath,
+                            onIntentConsumed = onIntentConsumed,
+                            bottomBannerAd = bottomBannerAd
+                        )
                     }
                 }
             }
@@ -549,7 +509,7 @@ fun AppContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .nestedScroll(nestedScrollConnection)
-                        .oneUiReachability(enabled = page != "news" && page != "pdf"),
+                        .oneUiReachability(enabled = page == "bookmarks"),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     Box(

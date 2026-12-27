@@ -130,14 +130,16 @@ fun LibraryScreen(
 
 // First-time launch download options prompt removed; user selects downloads on demand
                     
-                Box(
+                BoxWithConstraints(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.TopCenter
                 ) {
+                    val minScrollHeight = maxHeight + 1.dp
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .widthIn(max = 800.dp)
+                            .defaultMinSize(minHeight = minScrollHeight)
                             .padding(horizontal = 16.dp)
                             .verticalScroll(scrollState),
                         verticalArrangement = Arrangement.spacedBy(16.dp)

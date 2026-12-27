@@ -41,6 +41,7 @@ import com.Nightjar.Th3GradeLibraryKMP.theme.parseHexColor
 import com.Nightjar.Th3GradeLibraryKMP.theme.liquidGlass
 
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
@@ -238,7 +239,8 @@ fun AppSettingsModal(
                             .fillMaxWidth()
                             .padding(horizontal = SheetHorizontalInset)
                             .height(48.dp)
-                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp))
                     ) {
                         val options = listOf("light", "dark", "system")
                         val selectedIndex = options.indexOf(settings.theme).takeIf { it >= 0 } ?: 2
@@ -246,7 +248,10 @@ fun AppSettingsModal(
                         val tabWidth = maxWidth / 3
                         val indicatorOffset by androidx.compose.animation.core.animateDpAsState(
                             targetValue = tabWidth * selectedIndex,
-                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                            animationSpec = androidx.compose.animation.core.spring(
+                                dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+                                stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+                            ),
                             label = "theme_indicator_offset"
                         )
 
@@ -453,21 +458,49 @@ fun AppSettingsModal(
                                     val isSelected = settings.primaryColor == colorHex
                                     val gradient = getGradientForColor(colorHex)
                                     val colorInteractionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                                    val isSwatchPressed by colorInteractionSource.collectIsPressedAsState()
+                                    val swatchScale by androidx.compose.animation.core.animateFloatAsState(
+                                        targetValue = when {
+                                            isSwatchPressed -> 0.82f
+                                            isSelected -> 1.08f
+                                            else -> 1.0f
+                                        },
+                                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                        label = "swatch_scale_$index"
+                                    )
+                                    val swatchRotation by androidx.compose.animation.core.animateFloatAsState(
+                                        targetValue = when {
+                                            isSwatchPressed -> -14f
+                                            isSelected -> 10f
+                                            else -> 0f
+                                        },
+                                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                        label = "swatch_rot_$index"
+                                    )
+                                    val swatchBorderWidth by androidx.compose.animation.core.animateDpAsState(
+                                        targetValue = if (isSelected) 3.dp else 1.dp,
+                                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                        label = "swatch_border_$index"
+                                    )
+                                    val swatchBorderColor by androidx.compose.animation.animateColorAsState(
+                                        targetValue = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.22f),
+                                        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                                        label = "swatch_border_color_$index"
+                                    )
                                     val expressiveShape = playfulShapes[index % playfulShapes.size].toShape()
                                     Box(
                                         modifier = Modifier
-                                            .size(40.dp) // Compact, expressive
-                                            .expressiveButtonMorph(
-                                                restRadius = 20.dp,
-                                                pressedRadius = 8.dp,
-                                                pressedScale = 0.88f,
-                                                interactionSource = colorInteractionSource
-                                            )
+                                            .size(40.dp)
+                                            .graphicsLayer {
+                                                scaleX = swatchScale
+                                                scaleY = swatchScale
+                                                rotationZ = swatchRotation
+                                            }
                                             .clip(expressiveShape)
                                             .background(gradient)
                                             .border(
-                                                width = if (isSelected) 3.dp else 1.dp,
-                                                color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                                width = swatchBorderWidth,
+                                                color = swatchBorderColor,
                                                 shape = expressiveShape
                                             )
                                             .clickable(

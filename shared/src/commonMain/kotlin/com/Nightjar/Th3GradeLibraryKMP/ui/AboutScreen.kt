@@ -60,18 +60,19 @@ fun AboutScreen(
     val isWide = adaptiveInfo.windowSizeClass.windowWidthSizeClass != WindowWidthSizeClass.COMPACT
     val heightClass = adaptiveInfo.windowSizeClass.windowHeightSizeClass
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
-        
         val statusBarHeight = WindowInsets.statusBars.add(WindowInsets.captionBar).asPaddingValues().calculateTopPadding()
         val dynamicTopPadding = statusBarHeight + com.Nightjar.Th3GradeLibraryKMP.adaptation.AdaptiveLayout.topBarHeight(heightClass, adaptiveInfo.windowSizeClass.windowWidthSizeClass) + 12.dp
+        val minScrollHeight = maxHeight + 1.dp
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 800.dp)
+                .defaultMinSize(minHeight = minScrollHeight)
                 .padding(horizontal = 16.dp)
                 .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally
