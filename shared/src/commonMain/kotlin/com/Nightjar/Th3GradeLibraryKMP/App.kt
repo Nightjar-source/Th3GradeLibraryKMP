@@ -785,7 +785,7 @@ fun AppContent(
                                             interactionSource = backBtnInteraction,
                                             modifier = Modifier
                                                 .size(topBarHeight)
-                                                .expressiveButtonMorph(backBtnInteraction, baseCornerPercent = 50, pressedCornerPercent = 28)
+                                                .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 10.dp, interactionSource = backBtnInteraction)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.ChevronRight,
@@ -930,7 +930,7 @@ fun AppContent(
                                                     interactionSource = gridBtnInteraction,
                                                     modifier = Modifier
                                                         .size(topBarHeight)
-                                                        .expressiveButtonMorph(gridBtnInteraction, baseCornerPercent = 50, pressedCornerPercent = 28)
+                                                        .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 10.dp, interactionSource = gridBtnInteraction)
                                                 ) {
                                                     androidx.compose.animation.AnimatedContent(
                                                         targetState = isGridView,
@@ -961,7 +961,7 @@ fun AppContent(
                                                     interactionSource = searchBtnInteraction,
                                                     modifier = Modifier
                                                         .size(topBarHeight)
-                                                        .expressiveButtonMorph(searchBtnInteraction, baseCornerPercent = 50, pressedCornerPercent = 28)
+                                                        .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 10.dp, interactionSource = searchBtnInteraction)
                                                 ) {
                                                     androidx.compose.animation.AnimatedContent(
                                                         targetState = isSearchOpen,
@@ -992,7 +992,7 @@ fun AppContent(
                                                     interactionSource = newsSettingsBtnInteraction,
                                                     modifier = Modifier
                                                         .size(topBarHeight)
-                                                        .expressiveButtonMorph(newsSettingsBtnInteraction, baseCornerPercent = 50, pressedCornerPercent = 28)
+                                                        .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 10.dp, interactionSource = newsSettingsBtnInteraction)
                                                 ) {
                                                     Icon(
                                                         Icons.Default.Settings,
@@ -1179,7 +1179,7 @@ fun AppContent(
                                 },
                                 modifier = Modifier
                                     .size(if (isWide) 36.dp else 40.dp)
-                                    .expressiveButtonMorph(voiceBtnInteraction, baseCornerPercent = 50, pressedCornerPercent = 28)
+                                    .expressiveButtonMorph(restRadius = if (isWide) 18.dp else 20.dp, pressedRadius = 8.dp, interactionSource = voiceBtnInteraction)
                                     .graphicsLayer {
                                         val s = if (isListening) pulseAnim.value else 1f
                                         scaleX = s
