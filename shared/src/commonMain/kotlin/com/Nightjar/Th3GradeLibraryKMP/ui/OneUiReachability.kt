@@ -25,26 +25,29 @@ import kotlin.math.exp
 import kotlin.math.roundToInt
 
 /**
- * Samsung One UI-style reachability gesture that works reliably OVER scrollable
- * lists (`LazyVerticalGrid`, `verticalScroll`) on every screen except News & PDF.
+ * Samsung One UI-style reachability gesture engineered for instant 1-swipe activation
+ * over scrollable lists (`LazyVerticalGrid`, `verticalScroll`) without breaking
+ * native Android Stretch `EdgeEffect` overscroll or normal 120 FPS scrolling.
  *
- * Key architecture:
- * - Intercepts on `PointerEventPass.Initial` ONLY when the gesture starts in the
- *   bottom 38% trigger zone (or while already pulled down) AND the user drags DOWN
- *   past `touchSlop` (never blocks normal upward scrolling or taps!).
- * - Uses placement-phase `offset { IntOffset(...) }` so `SharedTransitionLayout`
- *   always tracks exact dragged cover coordinates when opening/closing the PDF reader.
- * - Zero `NestedScrollConnection` overhead on normal 120 FPS list scrolling.
+ * - Uses a synchronous `localOffset` accumulator during drag so zero frames are lost.
+ * - Activates on the first downward swipe in the bottom 35% zone (or anywhere when already pulled).
+ * - Only resets offset when `resetWhenDisabled = true` (e.g., News screen), NOT when opening PDF,
+ *   so closing the PDF reader returns the screen and book cover to their exact pulled position.
+ * - Placement-phase `offset { IntOffset(...) }` ensures `SharedTransitionLayout` always reads
+ *   exact live coordinates.
  */
 @Composable
-fun Modifier.oneUiReachability(enabled: Boolean = true): Modifier {
+fun Modifier.oneUiReachability(
+    enabled: Boolean = true,
+    resetWhenDisabled: Boolean = true
+): Modifier {
     val scope = rememberCoroutineScope()
     val offset = remember { Animatable(0f) }
     val heightState = remember { mutableFloatStateOf(0f) }
     val settleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
-    LaunchedEffect(enabled) {
-        if (!enabled && offset.value != 0f) {
+    LaunchedEffect(enabled, resetWhenDisabled) {
+        if (!enabled && resetWhenDisabled && offset.value != 0f) {
             offset.animateTo(0f, settleSpec)
         }
     }
@@ -57,7 +60,7 @@ fun Modifier.oneUiReachability(enabled: Boolean = true): Modifier {
         .onSizeChanged { heightState.floatValue = it.height.toFloat() }
         .offset { IntOffset(0, offset.value.roundToInt()) }
         .pointerInput(enabled) {
-            val touchSlop = viewConfiguration.touchSlop
+            val triggerSlop = viewConfiguration.touchSlop * 0.6f
             val velocityTracker = VelocityTracker()
             awaitEachGesture {
                 val down = awaitFirstDown(
@@ -66,8 +69,9 @@ fun Modifier.oneUiReachability(enabled: Boolean = true): Modifier {
                 )
                 val h = heightState.floatValue
                 val max = if (h > 0f) h * 0.30f else 450f
-                val startedInBottomZone = h > 0f && down.position.y >= h * 0.62f
-                val alreadyPulled = offset.value > 0f
+                val startedInBottomZone = h > 0f && down.position.y >= h * 0.65f
+                var localOffset = offset.value
+                val alreadyPulled = localOffset > 1f
 
                 if (!startedInBottomZone && !alreadyPulled) {
                     return@awaitEachGesture
@@ -76,7 +80,7 @@ fun Modifier.oneUiReachability(enabled: Boolean = true): Modifier {
                 velocityTracker.resetTracking()
                 velocityTracker.addPosition(down.uptimeMillis, down.position)
 
-                var isDraggingReachability = alreadyPulled
+                var isDraggingReachability = false
                 var totalDy = 0f
                 var totalDx = 0f
 
@@ -87,9 +91,9 @@ fun Modifier.oneUiReachability(enabled: Boolean = true): Modifier {
                         if (isDraggingReachability) {
                             val velocityY = velocityTracker.calculateVelocity().y
                             val target = when {
-                                velocityY > 550f && offset.value > 0f -> max
-                                velocityY < -550f -> 0f
-                                offset.value > max * 0.28f -> max
+                                velocityY > 450f && localOffset > 0f -> max
+                                velocityY < -450f -> 0f
+                                localOffset > max * 0.25f -> max
                                 else -> 0f
                             }
                             scope.launch {
@@ -108,32 +112,31 @@ fun Modifier.oneUiReachability(enabled: Boolean = true): Modifier {
                     totalDx += delta.x
 
                     if (!isDraggingReachability) {
-                        // Only claim the gesture if user clearly drags vertically downward.
-                        if (abs(totalDx) > touchSlop && abs(totalDx) > abs(totalDy)) {
+                        if (abs(totalDx) > triggerSlop && abs(totalDx) > abs(totalDy)) {
                             break // Horizontal gesture — hand off immediately.
                         }
-                        if (totalDy < -touchSlop) {
-                            break // Upward drag (normal scroll down) — hand off immediately.
+                        if (!alreadyPulled && totalDy < -triggerSlop) {
+                            break // Normal upward scroll from rest — hand off immediately.
                         }
-                        if (totalDy > touchSlop) {
+                        if (alreadyPulled && abs(totalDy) > triggerSlop) {
+                            isDraggingReachability = true
+                        } else if (totalDy > triggerSlop) {
                             isDraggingReachability = true
                         }
                     }
 
                     if (isDraggingReachability) {
                         velocityTracker.addPosition(change.uptimeMillis, change.position)
-                        val current = offset.value
-                        val resistance = if (current >= max && delta.y > 0f) {
-                            val over = (current - max).coerceAtLeast(0f)
+                        val resistance = if (localOffset >= max && delta.y > 0f) {
+                            val over = (localOffset - max).coerceAtLeast(0f)
                             (0.28f * exp(-over / (max * 0.35f))).coerceIn(0.05f, 0.28f)
                         } else {
-                            0.65f
+                            0.72f
                         }
-                        val next = (current + delta.y * resistance).coerceIn(0f, max * 1.15f)
-                        if (next != current) {
-                            change.consume()
-                            scope.launch { offset.snapTo(next) }
-                        }
+                        val next = (localOffset + delta.y * resistance).coerceIn(0f, max * 1.15f)
+                        localOffset = next
+                        change.consume()
+                        scope.launch { offset.snapTo(next) }
                     }
                 }
             }

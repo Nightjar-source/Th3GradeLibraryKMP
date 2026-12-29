@@ -518,21 +518,12 @@ fun LazyGridItemScope.ContentCard(
                 renderInOverlayDuringTransition = true,
                 clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(cardCornerRadius)),
                 boundsTransform = { _, _ -> cardBoundsSpec },
-                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds
+                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(contentScale = ContentScale.Crop, alignment = Alignment.Center)
             )
         }
     } else Modifier
 
-    val coverBoundsModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(key = "cover_img_${item.id}"),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> cardBoundsSpec },
-                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds
-            )
-        }
-    } else Modifier
+    val coverBoundsModifier = Modifier
 
     val contentSizeModifier = if (!isReturningFromPdf && !isThisCardTarget) {
         Modifier.animateContentSize(animationSpec = cardSizeSpec)

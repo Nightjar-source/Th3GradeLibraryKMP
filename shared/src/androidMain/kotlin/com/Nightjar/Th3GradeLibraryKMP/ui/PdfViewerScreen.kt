@@ -363,6 +363,7 @@ actual fun PdfViewerScreen(
         else -> "card_${item.id}"
     }
 
+    val cardBoundsSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.geometry.Rect>()
     val sharedBoundsModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null && hasValidTarget) {
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
@@ -384,9 +385,12 @@ actual fun PdfViewerScreen(
                 renderInOverlayDuringTransition = true,
                 clipInOverlayDuringTransition = OverlayClip(androidx.compose.foundation.shape.RoundedCornerShape(safeCornerRadius)),
                 boundsTransform = { _, _ ->
-                    spring(dampingRatio = 0.82f, stiffness = 280f)
+                    cardBoundsSpec
                 },
-                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds
+                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    alignment = Alignment.Center
+                )
             )
         }
     } else Modifier
