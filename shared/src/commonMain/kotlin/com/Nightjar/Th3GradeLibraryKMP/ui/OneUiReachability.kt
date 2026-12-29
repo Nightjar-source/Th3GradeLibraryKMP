@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
  *
  * Key architecture:
  * - Intercepts on `PointerEventPass.Initial` ONLY when the gesture starts in the
- *   bottom 28% trigger zone (or while already pulled down) AND the user drags DOWN
+ *   bottom 38% trigger zone (or while already pulled down) AND the user drags DOWN
  *   past `touchSlop` (never blocks normal upward scrolling or taps!).
  * - Uses placement-phase `offset { IntOffset(...) }` so `SharedTransitionLayout`
  *   always tracks exact dragged cover coordinates when opening/closing the PDF reader.
@@ -66,7 +66,7 @@ fun Modifier.oneUiReachability(enabled: Boolean = true): Modifier {
                 )
                 val h = heightState.floatValue
                 val max = if (h > 0f) h * 0.30f else 450f
-                val startedInBottomZone = h > 0f && down.position.y >= h * 0.72f
+                val startedInBottomZone = h > 0f && down.position.y >= h * 0.62f
                 val alreadyPulled = offset.value > 0f
 
                 if (!startedInBottomZone && !alreadyPulled) {

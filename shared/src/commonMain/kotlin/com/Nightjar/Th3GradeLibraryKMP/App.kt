@@ -918,19 +918,18 @@ fun AppContent(
                                     ) {
                                         if (targetPage == "list") {
                                             // Circular Detached Grid/List Toggle Button
+                                            val gridBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                             Box(
                                                 modifier = Modifier
                                                     .size(topBarHeight)
+                                                    .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 10.dp, pressedScale = 0.88f, interactionSource = gridBtnInteraction)
                                                     .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                val gridBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                                 IconButton(
                                                     onClick = { SyncEngine.saveGridView(!isGridView) },
                                                     interactionSource = gridBtnInteraction,
-                                                    modifier = Modifier
-                                                        .size(topBarHeight)
-                                                        .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 10.dp, interactionSource = gridBtnInteraction)
+                                                    modifier = Modifier.size(topBarHeight)
                                                 ) {
                                                     androidx.compose.animation.AnimatedContent(
                                                         targetState = isGridView,
@@ -949,19 +948,18 @@ fun AppContent(
                                             }
 
                                             // Circular Detached Search Button
+                                            val searchBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                             Box(
                                                 modifier = Modifier
                                                     .size(topBarHeight)
+                                                    .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 10.dp, pressedScale = 0.88f, interactionSource = searchBtnInteraction)
                                                     .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                val searchBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                                 IconButton(
                                                     onClick = { isSearchOpen = !isSearchOpen },
                                                     interactionSource = searchBtnInteraction,
-                                                    modifier = Modifier
-                                                        .size(topBarHeight)
-                                                        .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 10.dp, interactionSource = searchBtnInteraction)
+                                                    modifier = Modifier.size(topBarHeight)
                                                 ) {
                                                     androidx.compose.animation.AnimatedContent(
                                                         targetState = isSearchOpen,
@@ -980,19 +978,18 @@ fun AppContent(
                                             }
                                         } else if (targetPage == "news") {
                                             // Circular Detached Settings Button
+                                            val newsSettingsBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                             Box(
                                                 modifier = Modifier
                                                     .size(topBarHeight)
+                                                    .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 10.dp, pressedScale = 0.88f, interactionSource = newsSettingsBtnInteraction)
                                                     .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                val newsSettingsBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                                 IconButton(
                                                     onClick = { isNewsSettingsOpen = true },
                                                     interactionSource = newsSettingsBtnInteraction,
-                                                    modifier = Modifier
-                                                        .size(topBarHeight)
-                                                        .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 10.dp, interactionSource = newsSettingsBtnInteraction)
+                                                    modifier = Modifier.size(topBarHeight)
                                                 ) {
                                                     Icon(
                                                         Icons.Default.Settings,
