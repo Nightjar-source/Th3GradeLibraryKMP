@@ -246,20 +246,21 @@ actual fun PdfViewerScreen(
             var pfd: ParcelFileDescriptor? = null
             try {
                 if (!isActive) return@LaunchedEffect
-                pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+                val openedPfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+                pfd = openedPfd
                 if (!isActive) {
-                    pfd?.close()
+                    openedPfd.close()
                     return@LaunchedEffect
                 }
                 val renderer = try {
-                    PdfRenderer(pfd)
+                    PdfRenderer(openedPfd)
                 } catch (renderEx: Exception) {
-                    try { pfd?.close() } catch (_: Exception) {}
+                    try { openedPfd.close() } catch (_: Exception) {}
                     throw renderEx
                 }
                 if (isDisposed) {
                     try { renderer.close() } catch (_: Exception) {}
-                    try { pfd?.close() } catch (_: Exception) {}
+                    try { openedPfd.close() } catch (_: Exception) {}
                 } else {
                     pdfRenderer = renderer
                 }
