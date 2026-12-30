@@ -90,6 +90,7 @@ fun scheduleBackgroundSync(context: Context, forceReplace: Boolean = false) {
 
 class MainActivity : ComponentActivity() {
     private var currentSpeechRecognizer: android.speech.SpeechRecognizer? = null
+    private var networkCallback: android.net.ConnectivityManager.NetworkCallback? = null
     private var onSpeechResultCallback: ((String) -> Unit)? = null
     private var onSpeechEndCallback: (() -> Unit)? = null
 
@@ -288,11 +289,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AdMobHelper.initialize(this)
         
-        try {
-            startService(Intent(this, AppCleanupService::class.java))
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+
 
         batteryOptimizationLauncher = registerForActivityResult(
             androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
@@ -357,14 +354,16 @@ class MainActivity : ComponentActivity() {
             val networkRequest = android.net.NetworkRequest.Builder()
                 .addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
                 .build()
-            connectivityManager.registerNetworkCallback(networkRequest, object : android.net.ConnectivityManager.NetworkCallback() {
+            val cb = object : android.net.ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: android.net.Network) {
                     SyncEngine.setOnline(true)
                 }
                 override fun onLost(network: android.net.Network) {
                     SyncEngine.setOnline(false)
                 }
-            })
+            }
+            networkCallback = cb
+            connectivityManager.registerNetworkCallback(networkRequest, cb)
             // Initial network state check
             val activeNetwork = connectivityManager.activeNetwork
             val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork)
@@ -382,11 +381,7 @@ class MainActivity : ComponentActivity() {
             scheduleBackgroundSync(applicationContext)
         }
 
-        try {
-            startService(Intent(this, AppCleanupService::class.java))
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+
 
         // On Android 12+, root launcher back press moves task to back without finishing or calling onDestroy.
         // We explicitly intercept back press at the root level to clear cache and finish activity completely.
@@ -662,13 +657,14 @@ class MainActivity : ComponentActivity() {
             }
 
             override fun clearDiskCache() {
+                val appCtx = applicationContext
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         // 1. Delete all temporary PDF files via unified cache manager from both cacheDir and filesDir
-                        com.Nightjar.Th3GradeLibraryKMP.ui.clearPdfCache(cacheDir)
-                        filesDir?.let { com.Nightjar.Th3GradeLibraryKMP.ui.clearPdfCache(it) }
+                        com.Nightjar.Th3GradeLibraryKMP.ui.clearPdfCache(appCtx.cacheDir)
+                        appCtx.filesDir?.let { com.Nightjar.Th3GradeLibraryKMP.ui.clearPdfCache(it) }
                         // 2. Clear Coil Image disk & memory cache
-                        coil3.SingletonImageLoader.get(this@MainActivity).let { loader ->
+                        coil3.SingletonImageLoader.get(appCtx).let { loader ->
                             loader.diskCache?.clear()
                             loader.memoryCache?.clear()
                         }
@@ -818,6 +814,13 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         try {
+            networkCallback?.let { cb ->
+                val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+                cm.unregisterNetworkCallback(cb)
+            }
+            networkCallback = null
+        } catch (_: Exception) {}
+        try {
             currentSpeechRecognizer?.destroy()
             currentSpeechRecognizer = null
             onSpeechResultCallback = null
@@ -915,7 +918,15 @@ class MainActivity : ComponentActivity() {
             }
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY)
-        startActivity(intent)
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                })
+            } catch (_: Exception) {}
+        }
     }
 
     private fun checkAndRequestBatteryBypass() {

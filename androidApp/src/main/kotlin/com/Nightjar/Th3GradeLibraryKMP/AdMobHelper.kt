@@ -155,6 +155,11 @@ fun FloatingAdMobBanner(
                     adUnitId = AdMobHelper.TEST_BANNER_AD_UNIT_ID
                     loadAd(AdRequest.Builder().build())
                 }
+            },
+            onRelease = { adView ->
+                try {
+                    adView.destroy()
+                } catch (_: Exception) {}
             }
         )
     }

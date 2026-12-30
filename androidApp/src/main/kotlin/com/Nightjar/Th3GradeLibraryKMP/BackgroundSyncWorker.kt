@@ -23,10 +23,7 @@ class BackgroundSyncWorker(
     override suspend fun doWork(): Result {
         // Force the CPU awake for normal WorkManager executions as well (if not already held by Alarm)
         if (WakeLockManager.activeWakeLock == null) {
-            val pm = appContext.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
-            val wakeLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "Th3Grade:WorkerWakeLock")
-            wakeLock.acquire(3 * 60 * 1000L) // 3 mins max
-            WakeLockManager.activeWakeLock = wakeLock
+            WakeLockManager.acquire(appContext, "Th3Grade:WorkerWakeLock")
         }
         
         return try {
@@ -75,12 +72,7 @@ class BackgroundSyncWorker(
             Result.retry()
         } finally {
             // Dynamically release the heartbeat WakeLock as soon as the sync finishes or errors out
-            try {
-                WakeLockManager.activeWakeLock?.let {
-                    if (it.isHeld) it.release()
-                }
-                WakeLockManager.activeWakeLock = null
-            } catch (e: Exception) {}
+            WakeLockManager.release()
         }
     }
 }

@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -132,13 +133,16 @@ fun App(
             val isDirectShortcutLaunch = initialBookId != null || (initialPage != null && initialPage != "home")
             var showSplash by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(!isDirectShortcutLaunch) }
 
+            val splashEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+            val splashFastEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+            val splashSpatialSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
             androidx.compose.animation.AnimatedContent(
                 targetState = showSplash,
                 transitionSpec = {
-                    (androidx.compose.animation.fadeIn(animationSpec = androidx.compose.animation.core.tween(500)) +
-                     androidx.compose.animation.scaleIn(initialScale = 0.95f, animationSpec = androidx.compose.animation.core.spring(0.8f, 100f))) togetherWith
-                    (androidx.compose.animation.fadeOut(animationSpec = androidx.compose.animation.core.tween(250)) +
-                     androidx.compose.animation.scaleOut(targetScale = 1.02f, animationSpec = androidx.compose.animation.core.tween(250)))
+                    (androidx.compose.animation.fadeIn(animationSpec = splashEffectsSpec) +
+                     androidx.compose.animation.scaleIn(initialScale = 0.95f, animationSpec = splashSpatialSpec)) togetherWith
+                    (androidx.compose.animation.fadeOut(animationSpec = splashFastEffectsSpec) +
+                     androidx.compose.animation.scaleOut(targetScale = 1.02f, animationSpec = splashSpatialSpec))
                 },
                 label = "SplashTransition"
             ) { isSplash ->
@@ -149,21 +153,55 @@ fun App(
                         }
                     )
                 } else {
+                    val themeVisualKey = "${isDarkTheme}_${appSettings.pureBlackMode}_${appSettings.pureWhiteMode}_$seedColorHex"
+                    val previousThemeKey = remember { mutableStateOf(themeVisualKey) }
+                    val themeWaveProgress = remember { androidx.compose.animation.core.Animatable(1f) }
+                    val themeWaveSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+                    val themeWaveColor = MaterialTheme.colorScheme.primary
+                    LaunchedEffect(themeVisualKey) {
+                        if (previousThemeKey.value != themeVisualKey) {
+                            previousThemeKey.value = themeVisualKey
+                            themeWaveProgress.snapTo(0f)
+                            themeWaveProgress.animateTo(1f, animationSpec = themeWaveSpec)
+                        }
+                    }
                     Surface(
                         modifier = Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background
                     ) {
-                        AppContent(
-                            platformActionHandler = platformActionHandler,
-                            isDark = isDarkTheme,
-                            initialBookId = initialBookId,
-                            initialIsNote = initialIsNote,
-                            initialPage = initialPage,
-                            initialSearchQuery = initialSearchQuery,
-                            isProcessDeath = isProcessDeath,
-                            onIntentConsumed = onIntentConsumed,
-                            bottomBannerAd = bottomBannerAd
-                        )
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            AppContent(
+                                platformActionHandler = platformActionHandler,
+                                isDark = isDarkTheme,
+                                initialBookId = initialBookId,
+                                initialIsNote = initialIsNote,
+                                initialPage = initialPage,
+                                initialSearchQuery = initialSearchQuery,
+                                isProcessDeath = isProcessDeath,
+                                onIntentConsumed = onIntentConsumed,
+                                bottomBannerAd = bottomBannerAd
+                            )
+                            if (themeWaveProgress.value < 0.999f) {
+                                // Clean Telegram-style radial ring wave (zero white strobe over controls)
+                                androidx.compose.foundation.Canvas(
+                                    modifier = Modifier.fillMaxSize().zIndex(999f)
+                                ) {
+                                    val p = themeWaveProgress.value
+                                    val maxRadius = kotlin.math.sqrt(size.width * size.width + size.height * size.height) * 1.05f
+                                    val radius = (maxRadius * p).coerceAtLeast(1f)
+                                    val center = Offset(size.width * 0.5f, size.height * 0.72f)
+                                    val fade = ((1f - p) * (1f - p)).coerceIn(0f, 1f)
+                                    drawCircle(
+                                        color = themeWaveColor.copy(alpha = fade * 0.20f),
+                                        radius = radius,
+                                        center = center,
+                                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                                            width = (56f * (1f - p * 0.6f)).coerceAtLeast(2f)
+                                        )
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -239,7 +277,7 @@ fun AppContent(
     var isBottomBarVisible by remember { mutableStateOf(true) }
     val bottomBarOffsetHeightPx by animateFloatAsState(
         targetValue = if (isBottomBarVisible) 0f else bottomBarHeightPx,
-        animationSpec = tween(350, easing = FastOutSlowInEasing),
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "bottomBarOffset"
     )
 
@@ -506,7 +544,7 @@ fun AppContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .nestedScroll(nestedScrollConnection)
-                        .oneUiReachability(enabled = page != "news" && page != "pdf"),
+                        .oneUiReachability(enabled = page != "pdf", resetWhenDisabled = true, resetKey = page),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     Box(
@@ -516,6 +554,9 @@ fun AppContent(
                     ) {
                         val screenEntranceSeenMap = remember { mutableMapOf<String, androidx.compose.runtime.snapshots.SnapshotStateMap<String, Boolean>>() }
                         val saveableStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+                        val pageSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+                        val pageEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                        val pageFastEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
                         androidx.compose.animation.AnimatedContent(
                             targetState = page,
                             modifier = Modifier.fillMaxSize(),
@@ -523,23 +564,20 @@ fun AppContent(
                                 val isToPdf = targetState == "pdf"
                                 val isFromPdf = initialState == "pdf"
                                 if (isToPdf) {
-                                    (fadeIn(animationSpec = tween(durationMillis = 140, easing = androidx.compose.animation.core.FastOutSlowInEasing))).togetherWith(
-                                        fadeOut(animationSpec = tween(durationMillis = 140, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                                    fadeIn(animationSpec = pageFastEffectsSpec).togetherWith(
+                                        fadeOut(animationSpec = pageFastEffectsSpec)
                                     ).apply { targetContentZIndex = 50f }
                                 } else if (isFromPdf) {
-                                    (fadeIn(animationSpec = tween(durationMillis = 150, easing = androidx.compose.animation.core.FastOutSlowInEasing))).togetherWith(
-                                        fadeOut(animationSpec = tween(durationMillis = 150, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                                    fadeIn(animationSpec = pageFastEffectsSpec).togetherWith(
+                                        fadeOut(animationSpec = pageFastEffectsSpec)
                                     ).apply { targetContentZIndex = -1f }
                                 } else {
                                     val pageOrder = listOf("home", "list", "news", "bookmarks", "shortcuts", "about")
                                     val initialIndex = pageOrder.indexOf(initialState).takeIf { it >= 0 } ?: 0
                                     val targetIndex = pageOrder.indexOf(targetState).takeIf { it >= 0 } ?: 0
-                                    val fluidEasing = androidx.compose.animation.core.CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
-                                    val slideSpec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(durationMillis = 350, easing = fluidEasing)
-                                    val fadeSpec = androidx.compose.animation.core.tween<Float>(durationMillis = 260, easing = androidx.compose.animation.core.FastOutSlowInEasing)
                                     val direction = if (isNavigatingBack || targetIndex < initialIndex) 1 else -1
-                                    (slideInHorizontally(initialOffsetX = { fullWidth -> fullWidth * direction }, animationSpec = slideSpec) + fadeIn(animationSpec = fadeSpec)).togetherWith(
-                                        slideOutHorizontally(targetOffsetX = { fullWidth -> -fullWidth * direction }, animationSpec = slideSpec) + fadeOut(animationSpec = fadeSpec)
+                                    (slideInHorizontally(initialOffsetX = { fullWidth -> fullWidth * direction }, animationSpec = pageSpatialSpec) + fadeIn(animationSpec = pageEffectsSpec)).togetherWith(
+                                        slideOutHorizontally(targetOffsetX = { fullWidth -> -fullWidth * direction }, animationSpec = pageSpatialSpec) + fadeOut(animationSpec = pageFastEffectsSpec)
                                     )
                                 }
                             },
@@ -688,8 +726,8 @@ fun AppContent(
                 // --- Floating App Bar (Always visible except PDF, WebView, and Onboarding) ---
                 androidx.compose.animation.AnimatedVisibility(
                     visible = !showOnboarding && page != "pdf" && page != "web",
-                    enter = slideInVertically(animationSpec = spring(dampingRatio = 0.76f, stiffness = 280f)) { -it } + fadeIn(tween(260)),
-                    exit = slideOutVertically(animationSpec = spring(dampingRatio = 0.76f, stiffness = 280f)) { -it } + fadeOut(tween(220)),
+                    enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) { -it } + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                    exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) { -it } + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
                     modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().zIndex(200f).then(
                         if (LocalSharedTransitionScope.current != null) {
                             with(LocalSharedTransitionScope.current!!) {
@@ -737,14 +775,18 @@ fun AppContent(
                                 ) {
                                     androidx.compose.animation.AnimatedVisibility(
                                         visible = (page != "home"),
-                                        enter = fadeIn(tween(200)) + scaleIn(initialScale = 0.4f, animationSpec = spring(dampingRatio = 0.58f, stiffness = 300f)) + expandHorizontally(expandFrom = Alignment.Start, animationSpec = spring(dampingRatio = 0.72f, stiffness = 280f)),
-                                        exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.75f, animationSpec = tween(200))
+                                        enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) + scaleIn(initialScale = 0.4f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) + expandHorizontally(expandFrom = Alignment.Start, animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
+                                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + scaleOut(targetScale = 0.75f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec())
                                     ) {
+                                        val backBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                         IconButton(
                                             onClick = {
                                                 handleTopBarBack()
                                             },
-                                            modifier = Modifier.size(topBarHeight)
+                                            interactionSource = backBtnInteraction,
+                                            modifier = Modifier
+                                                .size(topBarHeight)
+                                                .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 6.dp, pressedScale = 0.88f, interactionSource = backBtnInteraction)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.ChevronRight,
@@ -756,8 +798,8 @@ fun AppContent(
 
                                     androidx.compose.animation.AnimatedVisibility(
                                         visible = (page == "home"),
-                                        enter = fadeIn(tween(200)) + scaleIn(initialScale = 0.4f, animationSpec = spring(dampingRatio = 0.58f, stiffness = 300f)) + expandHorizontally(expandFrom = Alignment.Start, animationSpec = spring(dampingRatio = 0.72f, stiffness = 280f)),
-                                        exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.75f, animationSpec = tween(200))
+                                        enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) + scaleIn(initialScale = 0.4f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) + expandHorizontally(expandFrom = Alignment.Start, animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
+                                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + scaleOut(targetScale = 0.75f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec())
                                     ) {
                                         Box(
                                             modifier = Modifier
@@ -835,6 +877,11 @@ fun AppContent(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                val actionSpatialOffsetSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+                                val actionSpatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntSize>()
+                                val actionFastSpatialFloatSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+                                val actionEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                                val actionFastEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
                                 AnimatedContent(
                                     targetState = page,
                                     transitionSpec = {
@@ -847,19 +894,19 @@ fun AppContent(
                                                 fadeOut(tween(150))
                                             ).using(SizeTransform(clip = false))
                                         } else if (isComingFromPdf) {
-                                            (slideInVertically(initialOffsetY = { -it }, animationSpec = spring(dampingRatio = 0.8f, stiffness = 320f)) +
-                                             fadeIn(tween(200))).togetherWith(
-                                                fadeOut(tween(150))
+                                            (slideInVertically(initialOffsetY = { -it }, animationSpec = actionSpatialOffsetSpec) +
+                                             fadeIn(actionEffectsSpec)).togetherWith(
+                                                fadeOut(actionFastEffectsSpec)
                                             ).using(SizeTransform(clip = false))
                                         } else {
                                             // Droplet-like entrance: the action islands grow out of the title pill side
-                                            (expandHorizontally(expandFrom = Alignment.Start, animationSpec = spring(dampingRatio = 0.72f, stiffness = 280f)) +
-                                                fadeIn(tween(220)) +
-                                                scaleIn(initialScale = 0.4f, animationSpec = spring(dampingRatio = 0.58f, stiffness = 300f)))
+                                            (expandHorizontally(expandFrom = Alignment.Start, animationSpec = actionSpatialSizeSpec) +
+                                                fadeIn(actionEffectsSpec) +
+                                                scaleIn(initialScale = 0.4f, animationSpec = actionFastSpatialFloatSpec))
                                                 .togetherWith(
-                                                    shrinkHorizontally(shrinkTowards = Alignment.Start, animationSpec = spring(dampingRatio = 0.85f, stiffness = 340f)) +
-                                                        fadeOut(tween(170)) +
-                                                        scaleOut(targetScale = 0.4f, animationSpec = tween(170))
+                                                    shrinkHorizontally(shrinkTowards = Alignment.Start, animationSpec = actionSpatialSizeSpec) +
+                                                        fadeOut(actionFastEffectsSpec) +
+                                                        scaleOut(targetScale = 0.4f, animationSpec = actionFastSpatialFloatSpec)
                                                 )
                                                 .using(SizeTransform(clip = false))
                                         }
@@ -872,14 +919,17 @@ fun AppContent(
                                     ) {
                                         if (targetPage == "list") {
                                             // Circular Detached Grid/List Toggle Button
+                                            val gridBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                             Box(
                                                 modifier = Modifier
                                                     .size(topBarHeight)
+                                                    .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 6.dp, pressedScale = 0.88f, interactionSource = gridBtnInteraction)
                                                     .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 IconButton(
                                                     onClick = { SyncEngine.saveGridView(!isGridView) },
+                                                    interactionSource = gridBtnInteraction,
                                                     modifier = Modifier.size(topBarHeight)
                                                 ) {
                                                     androidx.compose.animation.AnimatedContent(
@@ -899,14 +949,17 @@ fun AppContent(
                                             }
 
                                             // Circular Detached Search Button
+                                            val searchBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                             Box(
                                                 modifier = Modifier
                                                     .size(topBarHeight)
+                                                    .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 6.dp, pressedScale = 0.88f, interactionSource = searchBtnInteraction)
                                                     .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 IconButton(
                                                     onClick = { isSearchOpen = !isSearchOpen },
+                                                    interactionSource = searchBtnInteraction,
                                                     modifier = Modifier.size(topBarHeight)
                                                 ) {
                                                     androidx.compose.animation.AnimatedContent(
@@ -926,14 +979,17 @@ fun AppContent(
                                             }
                                         } else if (targetPage == "news") {
                                             // Circular Detached Settings Button
+                                            val newsSettingsBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                             Box(
                                                 modifier = Modifier
                                                     .size(topBarHeight)
+                                                    .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 6.dp, pressedScale = 0.88f, interactionSource = newsSettingsBtnInteraction)
                                                     .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 IconButton(
                                                     onClick = { isNewsSettingsOpen = true },
+                                                    interactionSource = newsSettingsBtnInteraction,
                                                     modifier = Modifier.size(topBarHeight)
                                                 ) {
                                                     Icon(
@@ -1029,7 +1085,7 @@ fun AppContent(
                                 .defaultMinSize(minHeight = searchBarHeight)
                                 .wrapContentHeight()
                                 .liquidGlass(isDark, borderRadius = 28.dp, alpha = 0.95f)
-                                .animateContentSize(spring(dampingRatio = 0.65f, stiffness = 180f))
+                                .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
                                 .padding(horizontal = 16.dp, vertical = if (isWide) 4.dp else 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1100,7 +1156,9 @@ fun AppContent(
                                 }
                             }
                             
+                            val voiceBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                             IconButton(
+                                interactionSource = voiceBtnInteraction,
                                 onClick = {
                                     if (!isListening) {
                                         isListening = true
@@ -1119,6 +1177,7 @@ fun AppContent(
                                 },
                                 modifier = Modifier
                                     .size(if (isWide) 36.dp else 40.dp)
+                                    .expressiveButtonMorph(restRadius = if (isWide) 18.dp else 20.dp, pressedRadius = 8.dp, interactionSource = voiceBtnInteraction)
                                     .graphicsLayer {
                                         val s = if (isListening) pulseAnim.value else 1f
                                         scaleX = s
@@ -1130,11 +1189,13 @@ fun AppContent(
                                     ),
                                 enabled = !isClearingAnimation
                             ) {
+                                val micSpatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+                                val micEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
                                 androidx.compose.animation.AnimatedContent(
                                     targetState = isListening,
                                     transitionSpec = {
-                                        (androidx.compose.animation.scaleIn(initialScale = 0.5f, animationSpec = spring(dampingRatio = 0.55f, stiffness = 320f)) + androidx.compose.animation.fadeIn(tween(160))) togetherWith
-                                        (androidx.compose.animation.scaleOut(targetScale = 1.4f, animationSpec = tween(170)) + androidx.compose.animation.fadeOut(tween(140)))
+                                        (androidx.compose.animation.scaleIn(initialScale = 0.5f, animationSpec = micSpatialSpec) + androidx.compose.animation.fadeIn(micEffectsSpec)) togetherWith
+                                        (androidx.compose.animation.scaleOut(targetScale = 1.4f, animationSpec = micSpatialSpec) + androidx.compose.animation.fadeOut(micEffectsSpec))
                                     }
                                 ) { listening ->
                                     Icon(
@@ -1148,13 +1209,13 @@ fun AppContent(
 
                             androidx.compose.animation.AnimatedVisibility(
                                 visible = (searchQuery.isNotEmpty() || isClearingAnimation) && !isListening,
-                                enter = androidx.compose.animation.fadeIn(animationSpec = tween(220)) + 
-                                        androidx.compose.animation.scaleIn(initialScale = 0.8f, animationSpec = spring(dampingRatio = 0.7f, stiffness = 200f)) +
-                                        androidx.compose.animation.expandHorizontally(expandFrom = Alignment.End, animationSpec = spring(dampingRatio = 0.8f, stiffness = 250f)),
-                                exit = androidx.compose.animation.fadeOut(animationSpec = tween(200)) + 
-                                       androidx.compose.animation.scaleOut(targetScale = 0.5f, animationSpec = tween(200)) + 
-                                       androidx.compose.animation.slideOutVertically(targetOffsetY = { it / 2 }, animationSpec = tween(200)) +
-                                       androidx.compose.animation.shrinkHorizontally(shrinkTowards = Alignment.End, animationSpec = tween(200))
+                                enter = androidx.compose.animation.fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) + 
+                                        androidx.compose.animation.scaleIn(initialScale = 0.8f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) +
+                                        androidx.compose.animation.expandHorizontally(expandFrom = Alignment.End, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
+                                exit = androidx.compose.animation.fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) + 
+                                       androidx.compose.animation.scaleOut(targetScale = 0.5f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) + 
+                                       androidx.compose.animation.slideOutVertically(targetOffsetY = { it / 2 }, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) +
+                                       androidx.compose.animation.shrinkHorizontally(shrinkTowards = Alignment.End, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec())
                             ) {
                                 val clearSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                 IconButton(
@@ -1193,7 +1254,7 @@ fun AppContent(
         val targetBannerBottomPadding = if (hasBottomNavBar && isBottomBarVisible) 78.dp else 0.dp
         val rawAnimatedBannerBottomPadding by animateDpAsState(
             targetValue = targetBannerBottomPadding,
-            animationSpec = spring(dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy, stiffness = 300f),
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
             label = "bannerBottomPadding"
         )
         val animatedBannerBottomPadding = rawAnimatedBannerBottomPadding.coerceAtLeast(0.dp)
@@ -1201,8 +1262,8 @@ fun AppContent(
         // --- Bottom Banner Ad (Google AdMob Anchored Adaptive Banner - Positioned ABOVE bottom nav bar) ---
         androidx.compose.animation.AnimatedVisibility(
             visible = !showOnboarding && page != "pdf" && bottomBannerAd != null && !com.Nightjar.Th3GradeLibraryKMP.ui.TransitionTargetTracker.isTransitionActive,
-            enter = slideInVertically(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f)) { it } + fadeIn(tween(250)),
-            exit = slideOutVertically(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f)) { it } + fadeOut(tween(200)),
+            enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) { it } + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+            exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) { it } + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
@@ -1230,8 +1291,8 @@ fun AppContent(
         // --- Mobile Bottom Navigation Capsule (Only visible on small screens and main tabs) ---
         androidx.compose.animation.AnimatedVisibility(
             visible = hasBottomNavBar,
-            enter = slideInVertically(animationSpec = spring(dampingRatio = 0.76f, stiffness = 280f)) { it } + fadeIn(tween(260)),
-            exit = slideOutVertically(animationSpec = spring(dampingRatio = 0.76f, stiffness = 280f)) { it } + fadeOut(tween(220)),
+            enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) { it } + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+            exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) { it } + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().zIndex(200f).then(
                 if (LocalSharedTransitionScope.current != null) {
                     with(LocalSharedTransitionScope.current!!) {
@@ -1485,12 +1546,18 @@ fun AppContent(
                             .heightIn(max = 330.dp)
                             .weight(1f, fill = false)
                             .width(72.dp)
+                            .shadow(
+                                elevation = if (isDark) 12.dp else 10.dp,
+                                shape = RoundedCornerShape(36.dp),
+                                ambientColor = if (isDark) Color.Black.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.16f),
+                                spotColor = if (isDark) Color.Black.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.18f)
+                            )
+                            .liquidGlass(isDark, borderRadius = 36.dp, alpha = 0.92f)
                             .border(
                                 width = 1.dp,
-                                brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.05f))),
-                                shape = RoundedCornerShape(32.dp)
+                                brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.06f))),
+                                shape = RoundedCornerShape(36.dp)
                             )
-                            .liquidGlass(isDark, borderRadius = 32.dp, alpha = 0.90f)
                             .padding(vertical = 10.dp)
                     ) {
                         val contentHeight = maxHeight
@@ -1586,13 +1653,19 @@ fun AppContent(
                     Box(
                         modifier = Modifier
                             .size(72.dp)
+                            .shadow(
+                                elevation = if (isDark) 12.dp else 10.dp,
+                                shape = RoundedCornerShape(36.dp),
+                                ambientColor = if (isDark) Color.Black.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.16f),
+                                spotColor = if (isDark) Color.Black.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.18f)
+                            )
+                            .liquidGlass(isDark, borderRadius = 36.dp, alpha = 0.92f)
                             .border(
                                 width = 1.dp,
-                                brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.05f))),
-                                shape = RoundedCornerShape(32.dp)
+                                brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.06f))),
+                                shape = RoundedCornerShape(36.dp)
                             )
-                            .liquidGlass(isDark, borderRadius = 32.dp, alpha = 0.90f)
-                            .clip(RoundedCornerShape(32.dp))
+                            .clip(RoundedCornerShape(36.dp))
                             .bounceClick {
                                 isDrawerOpen = !isDrawerOpen
                             },
@@ -1947,34 +2020,29 @@ fun AppContent(
 
         // Global Toast Notification (Fluid Dynamic Island below TopBar across ALL screens)
         val dynamicIslandTopPadding = WindowInsets.statusBars.add(WindowInsets.captionBar).asPaddingValues().calculateTopPadding() + (if (isWide) 56.dp else 64.dp)
+        val toastVisibleState = remember { androidx.compose.animation.core.MutableTransitionState(false) }
+        toastVisibleState.targetState = (toastMessage != null)
+        // caliq5-style Fluid Liquid Dynamic Island drop-in/out (zero clipping, silky floating motion)
         androidx.compose.animation.AnimatedVisibility(
-            visible = toastMessage != null,
-            enter = (androidx.compose.animation.slideInVertically(
-                initialOffsetY = { -it },
-                animationSpec = spring(dampingRatio = 0.62f, stiffness = 320f)
+            visibleState = toastVisibleState,
+            enter = androidx.compose.animation.slideInVertically(
+                initialOffsetY = { -it - 800 },
+                animationSpec = spring(dampingRatio = 0.65f, stiffness = 220f)
             ) + androidx.compose.animation.scaleIn(
-                initialScale = 0.78f,
-                animationSpec = spring(dampingRatio = 0.62f, stiffness = 320f)
-            ) + androidx.compose.animation.expandVertically(
-                expandFrom = Alignment.Top,
-                animationSpec = spring(dampingRatio = 0.62f, stiffness = 320f)
-            ) + androidx.compose.animation.expandHorizontally(
-                expandFrom = Alignment.CenterHorizontally,
-                animationSpec = spring(dampingRatio = 0.62f, stiffness = 320f)
-            ) + androidx.compose.animation.fadeIn(tween(160))),
-            exit = (androidx.compose.animation.slideOutVertically(
-                targetOffsetY = { -it },
-                animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
+                initialScale = 0.4f,
+                animationSpec = spring(dampingRatio = 0.65f, stiffness = 220f)
+            ) + androidx.compose.animation.fadeIn(
+                animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()
+            ),
+            exit = androidx.compose.animation.slideOutVertically(
+                targetOffsetY = { -it - 800 },
+                animationSpec = spring(dampingRatio = 0.72f, stiffness = 260f)
             ) + androidx.compose.animation.scaleOut(
-                targetScale = 0.82f,
-                animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
-            ) + androidx.compose.animation.shrinkVertically(
-                shrinkTowards = Alignment.Top,
-                animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
-            ) + androidx.compose.animation.shrinkHorizontally(
-                shrinkTowards = Alignment.CenterHorizontally,
-                animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
-            ) + androidx.compose.animation.fadeOut(tween(120))),
+                targetScale = 0.6f,
+                animationSpec = spring(dampingRatio = 0.72f, stiffness = 260f)
+            ) + androidx.compose.animation.fadeOut(
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()
+            ),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
@@ -1991,7 +2059,7 @@ fun AppContent(
                         .wrapContentWidth()
                         .padding(horizontal = 20.dp)
                         .animateContentSize(
-                            animationSpec = spring(dampingRatio = 0.68f, stiffness = 380f),
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                             alignment = Alignment.Center
                         )
                         .clickable(

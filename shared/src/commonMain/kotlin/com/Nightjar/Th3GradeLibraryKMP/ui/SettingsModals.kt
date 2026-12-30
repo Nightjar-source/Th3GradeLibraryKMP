@@ -41,6 +41,9 @@ import com.Nightjar.Th3GradeLibraryKMP.theme.parseHexColor
 import com.Nightjar.Th3GradeLibraryKMP.theme.liquidGlass
 
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
@@ -211,12 +214,20 @@ fun AppSettingsModal(
                                 modifier = Modifier.size(40.dp),
                                 restRadius = 20.dp,
                                 pressedRadius = 12.dp,
-                                pressedScale = 0.92f,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                pressedScale = 0.90f,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 contentColor = MaterialTheme.colorScheme.onSurface,
-                                border = null
+                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                                contentPadding = PaddingValues(0.dp),
+                                minWidth = 40.dp,
+                                minHeight = 40.dp
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "إغلاق", modifier = Modifier.size(20.dp))
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "إغلاق",
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(20.dp)
+                                )
                             }
                         }
 
@@ -230,7 +241,8 @@ fun AppSettingsModal(
                             .fillMaxWidth()
                             .padding(horizontal = SheetHorizontalInset)
                             .height(48.dp)
-                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp))
                     ) {
                         val options = listOf("light", "dark", "system")
                         val selectedIndex = options.indexOf(settings.theme).takeIf { it >= 0 } ?: 2
@@ -238,7 +250,10 @@ fun AppSettingsModal(
                         val tabWidth = maxWidth / 3
                         val indicatorOffset by androidx.compose.animation.core.animateDpAsState(
                             targetValue = tabWidth * selectedIndex,
-                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                            animationSpec = androidx.compose.animation.core.spring(
+                                dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+                                stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+                            ),
                             label = "theme_indicator_offset"
                         )
 
@@ -298,19 +313,30 @@ fun AppSettingsModal(
                                 modifier = Modifier.padding(horizontal = SheetHorizontalInset)
                             )
                             Spacer(modifier = Modifier.height(10.dp))
+                            var localPureWhite by remember { mutableStateOf(settings.pureWhiteMode) }
+                            LaunchedEffect(settings.pureWhiteMode) { localPureWhite = settings.pureWhiteMode }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = SheetHorizontalInset)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                                    .toggleable(
+                                        value = localPureWhite,
+                                        role = Role.Switch,
+                                        onValueChange = { next ->
+                                            localPureWhite = next
+                                            onUpdateSettings(settings.copy(pureWhiteMode = next))
+                                        }
+                                    )
                                     .padding(horizontal = 16.dp, vertical = 10.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("تفعيل الأبيض الصافي", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                                Text("تفعيل الأبيض الصافي", fontWeight = FontWeight.Medium, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
                                 Switch(
-                                    checked = settings.pureWhiteMode,
-                                    onCheckedChange = { onUpdateSettings(settings.copy(pureWhiteMode = it)) }
+                                    checked = localPureWhite,
+                                    onCheckedChange = null
                                 )
                             }
 
@@ -336,19 +362,30 @@ fun AppSettingsModal(
                                 modifier = Modifier.padding(horizontal = SheetHorizontalInset)
                             )
                             Spacer(modifier = Modifier.height(10.dp))
+                            var localPureBlack by remember { mutableStateOf(settings.pureBlackMode) }
+                            LaunchedEffect(settings.pureBlackMode) { localPureBlack = settings.pureBlackMode }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = SheetHorizontalInset)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                                    .toggleable(
+                                        value = localPureBlack,
+                                        role = Role.Switch,
+                                        onValueChange = { next ->
+                                            localPureBlack = next
+                                            onUpdateSettings(settings.copy(pureBlackMode = next))
+                                        }
+                                    )
                                     .padding(horizontal = 16.dp, vertical = 10.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("تفعيل الأسود النقي", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                                Text("تفعيل الأسود النقي", fontWeight = FontWeight.Medium, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
                                 Switch(
-                                    checked = settings.pureBlackMode,
-                                    onCheckedChange = { onUpdateSettings(settings.copy(pureBlackMode = it)) }
+                                    checked = localPureBlack,
+                                    onCheckedChange = null
                                 )
                             }
 
@@ -369,19 +406,30 @@ fun AppSettingsModal(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
 
+                    var localMaterialYou by remember { mutableStateOf(settings.useMaterialYou) }
+                    LaunchedEffect(settings.useMaterialYou) { localMaterialYou = settings.useMaterialYou }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = SheetHorizontalInset)
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                            .toggleable(
+                                value = localMaterialYou,
+                                role = Role.Switch,
+                                onValueChange = { next ->
+                                    localMaterialYou = next
+                                    onUpdateSettings(settings.copy(useMaterialYou = next))
+                                }
+                            )
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("تفعيل الألوان الديناميكية", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                        Text("تفعيل الألوان الديناميكية", fontWeight = FontWeight.Medium, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
                         Switch(
-                            checked = settings.useMaterialYou,
-                            onCheckedChange = { onUpdateSettings(settings.copy(useMaterialYou = it)) }
+                            checked = localMaterialYou,
+                            onCheckedChange = null
                         )
                     }
 
@@ -434,21 +482,49 @@ fun AppSettingsModal(
                                     val isSelected = settings.primaryColor == colorHex
                                     val gradient = getGradientForColor(colorHex)
                                     val colorInteractionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                                    val isSwatchPressed by colorInteractionSource.collectIsPressedAsState()
+                                    val swatchScale by androidx.compose.animation.core.animateFloatAsState(
+                                        targetValue = when {
+                                            isSwatchPressed -> 0.82f
+                                            isSelected -> 1.08f
+                                            else -> 1.0f
+                                        },
+                                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                        label = "swatch_scale_$index"
+                                    )
+                                    val swatchRotation by androidx.compose.animation.core.animateFloatAsState(
+                                        targetValue = when {
+                                            isSwatchPressed -> -14f
+                                            isSelected -> 10f
+                                            else -> 0f
+                                        },
+                                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                        label = "swatch_rot_$index"
+                                    )
+                                    val swatchBorderWidth by androidx.compose.animation.core.animateDpAsState(
+                                        targetValue = if (isSelected) 3.dp else 1.dp,
+                                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                        label = "swatch_border_$index"
+                                    )
+                                    val swatchBorderColor by androidx.compose.animation.animateColorAsState(
+                                        targetValue = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.22f),
+                                        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                                        label = "swatch_border_color_$index"
+                                    )
                                     val expressiveShape = playfulShapes[index % playfulShapes.size].toShape()
                                     Box(
                                         modifier = Modifier
-                                            .size(40.dp) // Compact, expressive
-                                            .expressiveButtonMorph(
-                                                restRadius = 20.dp,
-                                                pressedRadius = 8.dp,
-                                                pressedScale = 0.88f,
-                                                interactionSource = colorInteractionSource
-                                            )
+                                            .size(40.dp)
+                                            .graphicsLayer {
+                                                scaleX = swatchScale
+                                                scaleY = swatchScale
+                                                rotationZ = swatchRotation
+                                            }
                                             .clip(expressiveShape)
                                             .background(gradient)
                                             .border(
-                                                width = if (isSelected) 3.dp else 1.dp,
-                                                color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                                width = swatchBorderWidth,
+                                                color = swatchBorderColor,
                                                 shape = expressiveShape
                                             )
                                             .clickable(
@@ -567,12 +643,20 @@ fun NewsSettingsModal(
                                 modifier = Modifier.size(40.dp),
                                 restRadius = 20.dp,
                                 pressedRadius = 12.dp,
-                                pressedScale = 0.92f,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                pressedScale = 0.90f,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 contentColor = MaterialTheme.colorScheme.onSurface,
-                                border = null
+                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                                contentPadding = PaddingValues(0.dp),
+                                minWidth = 40.dp,
+                                minHeight = 40.dp
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "إغلاق", modifier = Modifier.size(20.dp))
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "إغلاق",
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(20.dp)
+                                )
                             }
                         }
 
@@ -806,7 +890,7 @@ fun ThemeOptionButton(
 ) {
     val textColor by androidx.compose.animation.animateColorAsState(
         targetValue = if (isSelected) MaterialTheme.colorScheme.primary.contrastingTextColor() else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = androidx.compose.animation.core.tween(durationMillis = 220),
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "theme_text_color"
     )
 

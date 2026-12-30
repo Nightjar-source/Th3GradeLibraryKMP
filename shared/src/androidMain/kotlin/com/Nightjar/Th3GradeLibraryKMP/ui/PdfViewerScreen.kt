@@ -246,14 +246,21 @@ actual fun PdfViewerScreen(
             var pfd: ParcelFileDescriptor? = null
             try {
                 if (!isActive) return@LaunchedEffect
-                pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+                val openedPfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+                pfd = openedPfd
                 if (!isActive) {
-                    pfd?.close()
+                    openedPfd.close()
                     return@LaunchedEffect
                 }
-                val renderer = PdfRenderer(pfd)
+                val renderer = try {
+                    PdfRenderer(openedPfd)
+                } catch (renderEx: Exception) {
+                    try { openedPfd.close() } catch (_: Exception) {}
+                    throw renderEx
+                }
                 if (isDisposed) {
                     try { renderer.close() } catch (_: Exception) {}
+                    try { openedPfd.close() } catch (_: Exception) {}
                 } else {
                     pdfRenderer = renderer
                 }
@@ -291,13 +298,29 @@ actual fun PdfViewerScreen(
                                     e.printStackTrace()
                                 }
                             }
+                            // Delete extracted temp PDF after closing renderer so storage never doubles across opens
+                            if (activeViewingBookId != bookId) {
+                                try {
+                                    if (fileToDelete != null && fileToDelete.exists()) {
+                                        fileToDelete.delete()
+                                    }
+                                } catch (_: Exception) {}
+                            }
                         } catch (e: Exception) {
                             e.printStackTrace()
                         }
                     }
+                } else if (activeViewingBookId != bookId) {
+                    CoroutineScope(Dispatchers.IO).launch {
+                        try {
+                            if (fileToDelete != null && fileToDelete.exists()) {
+                                fileToDelete.delete()
+                            }
+                        } catch (_: Exception) {}
+                    }
                 }
 
-                // Evict in-memory decoded bitmap cache for this book, keeping extracted file for instant re-opening
+                // Evict in-memory decoded bitmap cache for this book immediately
                 PdfBitmapCache.evictBook(bookId)
 
                 activity?.let { act ->
@@ -363,6 +386,7 @@ actual fun PdfViewerScreen(
         else -> "card_${item.id}"
     }
 
+    val cardBoundsSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.geometry.Rect>()
     val sharedBoundsModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null && hasValidTarget) {
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
@@ -384,9 +408,12 @@ actual fun PdfViewerScreen(
                 renderInOverlayDuringTransition = true,
                 clipInOverlayDuringTransition = OverlayClip(androidx.compose.foundation.shape.RoundedCornerShape(safeCornerRadius)),
                 boundsTransform = { _, _ ->
-                    spring(dampingRatio = 0.82f, stiffness = 280f)
+                    cardBoundsSpec
                 },
-                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds
+                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    alignment = Alignment.Center
+                )
             )
         }
     } else Modifier
