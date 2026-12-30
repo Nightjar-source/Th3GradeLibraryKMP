@@ -86,8 +86,9 @@ fun Modifier.liquidGlass(
     val isLowEnd = LocalIsLowEndDevice.current
     val effectiveAlpha = if (isLowEnd) 0.90f else alpha
     
-    // 3D Depth Lighting: Subtle vertical lighting gradient for embossed volume
-    val bodyBrush = if (isDark) {
+    // 3D Depth Lighting: Memoized vertical lighting gradient (zero per-recomposition allocation)
+    val bodyBrush = androidx.compose.runtime.remember(isDark, effectiveAlpha) {
+        if (isDark) {
         Brush.verticalGradient(
             listOf(
                 Color(0xFF334155).copy(alpha = effectiveAlpha),
@@ -102,9 +103,11 @@ fun Modifier.liquidGlass(
             )
         )
     }
+    }
     
-    // Top specular highlight edge for 3D tactile glass feeling
-    val borderBrush = if (isDark) {
+    // Top specular highlight edge: Memoized for 120 FPS scroll smoothness
+    val borderBrush = androidx.compose.runtime.remember(isDark) {
+        if (isDark) {
         Brush.verticalGradient(
             listOf(
                 Color(0xFFFFFFFF).copy(alpha = 0.35f),
@@ -118,6 +121,7 @@ fun Modifier.liquidGlass(
                 Color(0xFF94A3B8).copy(alpha = 0.25f)
             )
         )
+    }
     }
 
     if (isLowEnd) {

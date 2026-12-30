@@ -3,142 +3,188 @@
 package com.Nightjar.Th3GradeLibraryKMP.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.exp
 import kotlin.math.roundToInt
 
 /**
- * Samsung One UI-style reachability gesture engineered for instant 1-swipe activation
- * over scrollable lists (`LazyVerticalGrid`, `verticalScroll`) without breaking
- * native Android Stretch `EdgeEffect` overscroll or normal 120 FPS scrolling.
+ * Unified Bidirectional Elastic Overscroll + Samsung One UI Reachability,
+ * ported directly from caliq5's proven `NestedScrollConnection` architecture:
  *
- * - Uses a synchronous `localOffset` accumulator during drag so zero frames are lost.
- * - Activates on the first downward swipe in the bottom 35% zone (or anywhere when already pulled).
- * - Only resets offset when `resetWhenDisabled = true` (e.g., News screen), NOT when opening PDF,
- *   so closing the PDF reader returns the screen and book cover to their exact pulled position.
- * - Placement-phase `offset { IntOffset(...) }` ensures `SharedTransitionLayout` always reads
- *   exact live coordinates.
+ * - Works from ANYWHERE on the screen (no awkward bottom-only trigger zone).
+ * - Never intercepts normal scrolling, taps, or horizontal swipes (`onPostScroll` only runs
+ *   when the scrollable child hits the very top or bottom edge).
+ * - Top pull-down: smooth quadratic resistance curve with One UI resting snap (140dp..220dp).
+ * - Bottom pull-up: smooth elastic stretch bounce (-75dp max) on every screen.
+ * - Uses placement-phase `offset { IntOffset(...) }` so `SharedTransitionLayout` always reads
+ *   exact live dragged cover coordinates when opening/closing the PDF reader.
+ * - Auto-collapses cleanly when the IME keyboard opens.
+ * - Only resets when `resetWhenDisabled = true` (News screen), NOT when opening PDF.
  */
 @Composable
 fun Modifier.oneUiReachability(
     enabled: Boolean = true,
     resetWhenDisabled: Boolean = true
 ): Modifier {
+    val density = LocalDensity.current
+    var componentHeight by remember { mutableFloatStateOf(0f) }
+    val overscrollOffset = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    val offset = remember { Animatable(0f) }
-    val heightState = remember { mutableFloatStateOf(0f) }
+    var snapJob by remember { mutableStateOf<Job?>(null) }
+
     val settleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
+    // Collapse immediately when virtual keyboard appears
+    val isImeVisible = WindowInsets.ime.getBottom(density) > 0
+    LaunchedEffect(isImeVisible) {
+        if (isImeVisible && overscrollOffset.value != 0f) {
+            snapJob?.cancel()
+            overscrollOffset.animateTo(
+                targetValue = 0f,
+                animationSpec = spring(
+                    dampingRatio = 0.85f,
+                    stiffness = Spring.StiffnessMedium
+                )
+            )
+        }
+    }
+
+    // Only reset pulled offset when explicitly entering an excluded non-PDF screen (e.g. News)
     LaunchedEffect(enabled, resetWhenDisabled) {
-        if (!enabled && resetWhenDisabled && offset.value != 0f) {
-            offset.animateTo(0f, settleSpec)
+        if (!enabled && resetWhenDisabled && overscrollOffset.value != 0f) {
+            snapJob?.cancel()
+            overscrollOffset.animateTo(0f, settleSpec)
         }
     }
 
     if (!enabled) {
-        return this.offset { IntOffset(0, offset.value.roundToInt()) }
+        return this.offset { IntOffset(0, overscrollOffset.value.roundToInt()) }
+    }
+
+    val maxRestingTarget = with(density) {
+        val calculated = if (componentHeight > 0f) componentHeight * 0.28f else 180.dp.toPx()
+        calculated.coerceIn(140.dp.toPx(), 220.dp.toPx())
+    }
+    val maxAllowedPull = maxRestingTarget * 1.35f
+    val maxBottomStretch = with(density) { 75.dp.toPx() }
+    val reachabilityThreshold = maxRestingTarget * 0.45f
+
+    val nestedScrollConnection = remember(componentHeight, maxRestingTarget, isImeVisible, enabled) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput) {
+                    val current = overscrollOffset.value
+                    // Collapse top pull-down first when user scrolls back up
+                    if (current > 0f && available.y < 0f) {
+                        val newOffset = (current + available.y).coerceAtLeast(0f)
+                        val consumedY = newOffset - current
+                        snapJob?.cancel()
+                        snapJob = scope.launch { overscrollOffset.snapTo(newOffset) }
+                        return Offset(0f, consumedY)
+                    }
+                    // Collapse bottom stretch first when user scrolls back down
+                    if (current < 0f && available.y > 0f) {
+                        val newOffset = (current + available.y).coerceAtMost(0f)
+                        val consumedY = newOffset - current
+                        snapJob?.cancel()
+                        snapJob = scope.launch { overscrollOffset.snapTo(newOffset) }
+                        return Offset(0f, consumedY)
+                    }
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                val delta = available.y
+                if (source == NestedScrollSource.UserInput && !isImeVisible) {
+                    val current = overscrollOffset.value
+
+                    // 1. Top pull-down (Elastic Overscroll + Samsung One UI Reachability)
+                    if (delta > 0f) {
+                        val pullProgress = (current / maxAllowedPull).coerceIn(0f, 1f)
+                        val resistance = (0.55f * (1f - pullProgress * pullProgress)).coerceIn(0.12f, 0.55f)
+                        val target = (current + delta * resistance).coerceAtMost(maxAllowedPull)
+                        snapJob?.cancel()
+                        snapJob = scope.launch { overscrollOffset.snapTo(target) }
+                        return Offset(0f, delta)
+                    }
+                    // 2. Bottom stretch upwards when list reached the end
+                    else if (delta < 0f && current <= 0f) {
+                        val stretchProgress = (-current / maxBottomStretch).coerceIn(0f, 1f)
+                        val resistance = (0.45f * (1f - stretchProgress * stretchProgress)).coerceIn(0.10f, 0.45f)
+                        val target = (current + delta * resistance).coerceAtLeast(-maxBottomStretch)
+                        snapJob?.cancel()
+                        snapJob = scope.launch { overscrollOffset.snapTo(target) }
+                        return Offset(0f, delta)
+                    }
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                val current = overscrollOffset.value
+                if (current > 0f) {
+                    val targetValue = if (!enabled || isImeVisible || available.y < -350f) {
+                        0f
+                    } else if (available.y > 600f || current >= reachabilityThreshold) {
+                        maxRestingTarget
+                    } else {
+                        0f
+                    }
+
+                    overscrollOffset.animateTo(
+                        targetValue = targetValue,
+                        animationSpec = spring(
+                            dampingRatio = 0.82f,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    )
+                    return available
+                } else if (current < 0f) {
+                    overscrollOffset.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(
+                            dampingRatio = 0.80f,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    )
+                    return available
+                }
+                return Velocity.Zero
+            }
+        }
     }
 
     return this
-        .onSizeChanged { heightState.floatValue = it.height.toFloat() }
-        .offset { IntOffset(0, offset.value.roundToInt()) }
-        .pointerInput(enabled) {
-            val triggerSlop = viewConfiguration.touchSlop * 0.6f
-            val velocityTracker = VelocityTracker()
-            awaitEachGesture {
-                val down = awaitFirstDown(
-                    requireUnconsumed = false,
-                    pass = PointerEventPass.Initial
-                )
-                val h = heightState.floatValue
-                val max = if (h > 0f) h * 0.30f else 450f
-                val startedInBottomZone = h > 0f && down.position.y >= h * 0.65f
-                var localOffset = offset.value
-                val alreadyPulled = localOffset > 1f
-
-                if (!startedInBottomZone && !alreadyPulled) {
-                    return@awaitEachGesture
-                }
-
-                velocityTracker.resetTracking()
-                velocityTracker.addPosition(down.uptimeMillis, down.position)
-
-                var isDraggingReachability = false
-                var totalDy = 0f
-                var totalDx = 0f
-
-                while (true) {
-                    val event = awaitPointerEvent(pass = PointerEventPass.Initial)
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) {
-                        if (isDraggingReachability) {
-                            val velocityY = velocityTracker.calculateVelocity().y
-                            val target = when {
-                                velocityY > 450f && localOffset > 0f -> max
-                                velocityY < -450f -> 0f
-                                localOffset > max * 0.25f -> max
-                                else -> 0f
-                            }
-                            scope.launch {
-                                offset.animateTo(
-                                    targetValue = target,
-                                    animationSpec = settleSpec,
-                                    initialVelocity = velocityY.coerceIn(-2500f, 2500f)
-                                )
-                            }
-                        }
-                        break
-                    }
-
-                    val delta = change.positionChange()
-                    totalDy += delta.y
-                    totalDx += delta.x
-
-                    if (!isDraggingReachability) {
-                        if (abs(totalDx) > triggerSlop && abs(totalDx) > abs(totalDy)) {
-                            break // Horizontal gesture — hand off immediately.
-                        }
-                        if (!alreadyPulled && totalDy < -triggerSlop) {
-                            break // Normal upward scroll from rest — hand off immediately.
-                        }
-                        if (alreadyPulled && abs(totalDy) > triggerSlop) {
-                            isDraggingReachability = true
-                        } else if (totalDy > triggerSlop) {
-                            isDraggingReachability = true
-                        }
-                    }
-
-                    if (isDraggingReachability) {
-                        velocityTracker.addPosition(change.uptimeMillis, change.position)
-                        val resistance = if (localOffset >= max && delta.y > 0f) {
-                            val over = (localOffset - max).coerceAtLeast(0f)
-                            (0.28f * exp(-over / (max * 0.35f))).coerceIn(0.05f, 0.28f)
-                        } else {
-                            0.72f
-                        }
-                        val next = (localOffset + delta.y * resistance).coerceIn(0f, max * 1.15f)
-                        localOffset = next
-                        change.consume()
-                        scope.launch { offset.snapTo(next) }
-                    }
-                }
-            }
-        }
+        .onSizeChanged { componentHeight = it.height.toFloat() }
+        .nestedScroll(nestedScrollConnection)
+        .offset { IntOffset(0, overscrollOffset.value.roundToInt()) }
 }
