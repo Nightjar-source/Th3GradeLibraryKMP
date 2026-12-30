@@ -171,7 +171,7 @@ fun BookmarksScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     contentPadding = PaddingValues(top = dynamicTopPadding, bottom = bottomPadding)
                 ) {
-                    items(sortedBookIds, key = { it }) { bookId ->
+                    items(sortedBookIds, key = { it }, contentType = { "bookmark_accordion" }) { bookId ->
                         val book = remember(bookId, savedItems) { savedItems.find { it.id == bookId } }
                         if (book != null) {
                             val pages = groupedPages[bookId] ?: emptyList()
@@ -247,14 +247,21 @@ fun BookAccordionItem(
                         }
                     }
 
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalPlatformContext.current)
+                    val platformContext = LocalPlatformContext.current
+                    val imageRequest = remember(item.id, coverData, platformContext) {
+                        ImageRequest.Builder(platformContext)
                             .data(coverData)
+                            .crossfade(false)
+                            .precision(coil3.size.Precision.INEXACT)
                             .memoryCacheKey("book_cover_${item.id}")
+                            .placeholderMemoryCacheKey("book_cover_${item.id}")
                             .diskCacheKey("book_cover_${item.id}")
                             .memoryCachePolicy(CachePolicy.ENABLED)
                             .diskCachePolicy(CachePolicy.ENABLED)
-                            .build(),
+                            .build()
+                    }
+                    AsyncImage(
+                        model = imageRequest,
                         contentDescription = item.title,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
