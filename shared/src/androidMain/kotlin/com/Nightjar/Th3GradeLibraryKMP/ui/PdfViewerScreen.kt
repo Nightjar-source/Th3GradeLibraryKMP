@@ -362,9 +362,10 @@ actual fun PdfViewerScreen(
         isGridMode -> 20.dp
         else -> 28.dp
     }
+    val pdfCornerSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.Dp>()
     val cornerRadius by if (animatedVisibilityScope != null) {
         animatedVisibilityScope.transition.animateDp(
-            transitionSpec = { spring(dampingRatio = 0.76f, stiffness = 220f) },
+            transitionSpec = { pdfCornerSpec },
             targetValueByState = { state ->
                 when (state) {
                     androidx.compose.animation.EnterExitState.Visible -> 0.dp
@@ -387,24 +388,15 @@ actual fun PdfViewerScreen(
     }
 
     val cardBoundsSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.geometry.Rect>()
+    val cardEnterEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val cardExitEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val sharedBoundsModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null && hasValidTarget) {
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
                 sharedContentState = rememberSharedContentState(key = sharedKey),
                 animatedVisibilityScope = animatedVisibilityScope,
-                enter = androidx.compose.animation.fadeIn(
-                    animationSpec = androidx.compose.animation.core.tween(
-                        durationMillis = 130,
-                        easing = androidx.compose.animation.core.FastOutSlowInEasing
-                    )
-                ),
-                exit = androidx.compose.animation.fadeOut(
-                    animationSpec = androidx.compose.animation.core.tween(
-                        durationMillis = 150,
-                        delayMillis = 75,
-                        easing = androidx.compose.animation.core.FastOutSlowInEasing
-                    )
-                ),
+                enter = androidx.compose.animation.fadeIn(animationSpec = cardEnterEffectsSpec),
+                exit = androidx.compose.animation.fadeOut(animationSpec = cardExitEffectsSpec),
                 renderInOverlayDuringTransition = true,
                 clipInOverlayDuringTransition = OverlayClip(androidx.compose.foundation.shape.RoundedCornerShape(safeCornerRadius)),
                 boundsTransform = { _, _ ->

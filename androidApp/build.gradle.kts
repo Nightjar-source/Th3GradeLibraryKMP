@@ -21,8 +21,8 @@ android {
         applicationId = "com.Nightjar.Th3GradeLibraryKMP"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 12151
-        versionName = "1.5.37"
+        versionCode = 12152
+        versionName = "1.5.38"
     }
     
     val keystoreProperties = Properties()
@@ -94,6 +94,7 @@ dependencies {
     implementation(project(":shared"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.profileinstaller)
 
     implementation(compose.material3)
     implementation(libs.androidx.work.runtime.ktx)

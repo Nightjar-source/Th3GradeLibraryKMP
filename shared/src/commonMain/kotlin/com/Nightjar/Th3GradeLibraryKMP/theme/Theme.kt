@@ -200,6 +200,41 @@ fun Modifier.expressiveButtonMorph(
 }
 
 /**
+ * Material 3 Expressive Glass Button Shape Morph on Press:
+ * Morphs the liquid glass body, specular highlight border, clip, and scale together
+ * using the exact spring feel of SettingsModals' X close button (12.dp / 0.90f).
+ */
+fun Modifier.expressiveGlassMorph(
+    isDark: Boolean,
+    restRadius: Dp = 24.dp,
+    pressedRadius: Dp = 12.dp,
+    pressedScale: Float = 0.90f,
+    alpha: Float = 0.95f,
+    interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource
+): Modifier = composed {
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val cornerRadius by androidx.compose.animation.core.animateDpAsState(
+        targetValue = if (isPressed) pressedRadius else restRadius,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "expressive_glass_corner_morph"
+    )
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (isPressed) pressedScale else 1.0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "expressive_glass_scale_morph"
+    )
+    val safeRadius = cornerRadius.coerceAtLeast(0.dp)
+    val shape = RoundedCornerShape(safeRadius)
+    this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .liquidGlass(isDark, borderRadius = safeRadius, alpha = alpha)
+        .clip(shape)
+}
+
+/**
  * Fluid staggered sliding animation on screen load and quick navigations (matching caliq5 exactly).
  * Replays smoothly on every screen entrance or tab switch with an elegant, moist (Fluid) spring motion.
  * Protected by LocalSeenEntranceItems session cache to never re-trigger or flash during list scrolling or accordion toggles.

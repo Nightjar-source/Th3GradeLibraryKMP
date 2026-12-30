@@ -3,6 +3,7 @@
 package com.Nightjar.Th3GradeLibraryKMP.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.WindowInsets
@@ -49,11 +50,12 @@ import kotlin.math.roundToInt
 fun Modifier.oneUiReachability(
     enabled: Boolean = true,
     resetWhenDisabled: Boolean = true,
-    resetKey: Any? = null
+    resetKey: Any? = null,
+    stateOffset: Animatable<Float, AnimationVector1D>? = null
 ): Modifier {
     val density = LocalDensity.current
     var componentHeight by remember { mutableFloatStateOf(0f) }
-    val overscrollOffset = remember { Animatable(0f) }
+    val overscrollOffset = stateOffset ?: remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     var snapJob by remember { mutableStateOf<Job?>(null) }
 
@@ -88,7 +90,7 @@ fun Modifier.oneUiReachability(
     }
 
     if (!enabled) {
-        return this.offset { IntOffset(0, overscrollOffset.value.roundToInt()) }
+        return this
     }
 
     val maxRestingTarget = with(density) {
