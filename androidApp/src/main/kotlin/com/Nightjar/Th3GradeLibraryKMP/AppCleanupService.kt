@@ -58,11 +58,8 @@ class AppCleanupService : Service() {
                     }
                 }
 
-                // 4. Evict in-memory bitmap cache and coil memory cache
+                // 4. Evict transient PDF page bitmap cache (preserve small book cover memory cache for instant reopen)
                 com.Nightjar.Th3GradeLibraryKMP.ui.PdfBitmapCache.cache.evictAll()
-                try {
-                    coil3.SingletonImageLoader.get(context).memoryCache?.clear()
-                } catch (_: Exception) {}
             } catch (e: Exception) {
                 e.printStackTrace()
             }

@@ -113,7 +113,7 @@ fun OnboardingScreen(
 
                 // Title
                 Text(
-                    text = "لضمان عمل التطبيق بشكل ممتاز على هاتفك واستمتع، نحتاج إلى 3 خطوات سريعة:",
+                    text = "خطوات اختيارية لتحسين الإشعارات والمزامنة (يمكنك المتابعة مباشرة وتفعيلها لاحقاً):",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = if (isWide && isCompactHeight) 17.sp else 19.sp
@@ -225,19 +225,7 @@ fun OnboardingScreen(
             contentAlignment = Alignment.Center
         ) {
             Button(
-                onClick = {
-                    val enabledCount = listOf(
-                        platformActionHandler.areNotificationsEnabled(),
-                        platformActionHandler.isBatteryOptimizationIgnored(),
-                        platformActionHandler.isAutoRevokeWhitelisted()
-                    ).count { it }
-
-                    if (enabledCount >= 2) {
-                        onComplete()
-                    } else {
-                        platformActionHandler.showToast("يرجى تفعيل صلاحيتين على الأقل للمتابعة")
-                    }
-                },
+                onClick = { onComplete() },
                 modifier = Modifier
                     .widthIn(max = 400.dp)
                     .fillMaxWidth()

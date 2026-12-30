@@ -171,12 +171,16 @@ fun BookmarksScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     contentPadding = PaddingValues(top = dynamicTopPadding, bottom = bottomPadding)
                 ) {
-                    items(sortedBookIds, key = { it }) { bookId ->
+                    items(sortedBookIds, key = { it }, contentType = { "bookmark_accordion" }) { bookId ->
                         val book = remember(bookId, savedItems) { savedItems.find { it.id == bookId } }
                         if (book != null) {
                             val pages = groupedPages[bookId] ?: emptyList()
                             BookAccordionItem(
-                                modifier = Modifier,
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec = androidx.compose.material3.MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                    fadeOutSpec = androidx.compose.material3.MaterialTheme.motionScheme.fastEffectsSpec(),
+                                    placementSpec = androidx.compose.material3.MaterialTheme.motionScheme.defaultSpatialSpec()
+                                ),
                                 item = book,
                                 pages = pages,
                                 isPageSaved = { pageIdx -> savedPages.contains("${book.id}:$pageIdx") },
@@ -247,14 +251,21 @@ fun BookAccordionItem(
                         }
                     }
 
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalPlatformContext.current)
+                    val platformContext = LocalPlatformContext.current
+                    val imageRequest = remember(item.id, coverData, platformContext) {
+                        ImageRequest.Builder(platformContext)
                             .data(coverData)
+                            .crossfade(false)
+                            .precision(coil3.size.Precision.INEXACT)
                             .memoryCacheKey("book_cover_${item.id}")
+                            .placeholderMemoryCacheKey("book_cover_${item.id}")
                             .diskCacheKey("book_cover_${item.id}")
                             .memoryCachePolicy(CachePolicy.ENABLED)
                             .diskCachePolicy(CachePolicy.ENABLED)
-                            .build(),
+                            .build()
+                    }
+                    AsyncImage(
+                        model = imageRequest,
                         contentDescription = item.title,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
@@ -311,7 +322,7 @@ fun BookAccordionItem(
 
             val arrowRotation by animateFloatAsState(
                 targetValue = if (isExpanded) 180f else 0f,
-                animationSpec = spring(dampingRatio = 0.82f, stiffness = 300f),
+                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                 label = "arrow_rotation"
             )
             Icon(
@@ -381,7 +392,7 @@ fun BookAccordionItem(
                                 renderInOverlayDuringTransition = true,
                                 clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(14.dp)),
                                 boundsTransform = { _, _ -> rowBoundsSpec },
-                                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds
+                                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(contentScale = ContentScale.Crop, alignment = Alignment.Center)
                             )
                         }
                     } else Modifier
@@ -418,8 +429,8 @@ fun BookAccordionItem(
                                 .then(rowSharedModifier)
                                 .expressiveButtonMorph(
                                     restRadius = 14.dp,
-                                    pressedRadius = 8.dp,
-                                    pressedScale = 0.94f,
+                                    pressedRadius = 10.dp,
+                                    pressedScale = 0.96f,
                                     interactionSource = rowInteractionSource,
                                     backgroundColor = if (isDark) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                     borderWidth = 1.dp,

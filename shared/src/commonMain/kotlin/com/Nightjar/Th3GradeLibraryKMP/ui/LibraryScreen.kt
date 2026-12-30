@@ -650,15 +650,21 @@ private fun CoverImage(item: BookItem, modifier: Modifier = Modifier) {
             null
         }
     }
-    coil3.compose.AsyncImage(
-        model = coil3.request.ImageRequest.Builder(coil3.compose.LocalPlatformContext.current)
+    val platformContext = coil3.compose.LocalPlatformContext.current
+    val imageRequest = remember(item.id, coverData, platformContext) {
+        coil3.request.ImageRequest.Builder(platformContext)
             .data(coverData)
-            .crossfade(false) // local asset + L2 memory cache = instant; no perceived reload from zero
+            .crossfade(false) // instant Frame-0 draw from memory cache; zero reload flicker on Grid<->List
+            .precision(coil3.size.Precision.INEXACT) // reuse single decoded bitmap across Grid and List sizes
             .memoryCacheKey("book_cover_${item.id}")
+            .placeholderMemoryCacheKey("book_cover_${item.id}")
             .diskCacheKey("book_cover_${item.id}")
             .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
             .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
-            .build(),
+            .build()
+    }
+    coil3.compose.AsyncImage(
+        model = imageRequest,
         contentDescription = item.title,
         contentScale = ContentScale.Crop,
         modifier = modifier)

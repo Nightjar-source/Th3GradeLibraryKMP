@@ -3,6 +3,7 @@
 package com.Nightjar.Th3GradeLibraryKMP
 
 import com.Nightjar.Th3GradeLibraryKMP.theme.expressiveButtonMorph
+import com.Nightjar.Th3GradeLibraryKMP.theme.expressiveGlassMorph
 import com.Nightjar.Th3GradeLibraryKMP.theme.bounceClick
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -543,8 +544,7 @@ fun AppContent(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .nestedScroll(nestedScrollConnection)
-                        .oneUiReachability(enabled = page != "pdf", resetWhenDisabled = true, resetKey = page),
+                        .nestedScroll(nestedScrollConnection),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     Box(
@@ -553,10 +553,25 @@ fun AppContent(
                             .zIndex(if (page == "pdf") 500f else 10f)
                     ) {
                         val screenEntranceSeenMap = remember { mutableMapOf<String, androidx.compose.runtime.snapshots.SnapshotStateMap<String, Boolean>>() }
+                        val oneUiOffsets = remember { mutableMapOf<String, androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>>() }
                         val saveableStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
                         val pageSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
                         val pageEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
                         val pageFastEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+                        val oneUiResetSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+
+                        // Smoothly reset other screens' One UI pull-down offsets in the background when switching between tabs,
+                        // but KEEP the current screen's offset intact when opening/closing the PDF reader.
+                        LaunchedEffect(page) {
+                            if (page != "pdf") {
+                                oneUiOffsets.forEach { (key, anim) ->
+                                    if (key != page && anim.value != 0f) {
+                                        anim.animateTo(0f, oneUiResetSpec)
+                                    }
+                                }
+                            }
+                        }
+
                         androidx.compose.animation.AnimatedContent(
                             targetState = page,
                             modifier = Modifier.fillMaxSize(),
@@ -564,12 +579,12 @@ fun AppContent(
                                 val isToPdf = targetState == "pdf"
                                 val isFromPdf = initialState == "pdf"
                                 if (isToPdf) {
-                                    fadeIn(animationSpec = pageFastEffectsSpec).togetherWith(
+                                    fadeIn(animationSpec = pageEffectsSpec).togetherWith(
                                         fadeOut(animationSpec = pageFastEffectsSpec)
                                     ).apply { targetContentZIndex = 50f }
                                 } else if (isFromPdf) {
-                                    fadeIn(animationSpec = pageFastEffectsSpec).togetherWith(
-                                        fadeOut(animationSpec = pageFastEffectsSpec)
+                                    fadeIn(animationSpec = pageEffectsSpec).togetherWith(
+                                        fadeOut(animationSpec = pageEffectsSpec)
                                     ).apply { targetContentZIndex = -1f }
                                 } else {
                                     val pageOrder = listOf("home", "list", "news", "bookmarks", "shortcuts", "about")
@@ -594,8 +609,23 @@ fun AppContent(
                                 end = if (isWide && targetPage in listOf("home", "list", "news", "bookmarks", "shortcuts", "about")) 90.dp else 0.dp
                             )
                             val innerHorizontalInsets = if (targetPage != "pdf") WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal) else WindowInsets(0, 0, 0, 0)
+                            val pageOneUiOffset = remember(targetPage) {
+                                oneUiOffsets.getOrPut(targetPage) { androidx.compose.animation.core.Animatable(0f) }
+                            }
+                            val oneUiModifier = if (targetPage != "pdf") {
+                                Modifier.oneUiReachability(
+                                    enabled = true,
+                                    resetWhenDisabled = false,
+                                    resetKey = null,
+                                    stateOffset = pageOneUiOffset
+                                )
+                            } else Modifier
                             Box(
-                                modifier = Modifier.fillMaxSize().windowInsetsPadding(innerHorizontalInsets).padding(pageContentPadding),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .windowInsetsPadding(innerHorizontalInsets)
+                                    .padding(pageContentPadding)
+                                    .then(oneUiModifier),
                                 contentAlignment = Alignment.TopCenter
                             ) {
                                 val seenKeysForScreen = remember(targetPage, screenNavCounter) {
@@ -767,10 +797,18 @@ fun AppContent(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 // A. Circular Detached Island: Back Button or App Icon
+                                val backBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                 Box(
                                     modifier = Modifier
                                         .size(topBarHeight)
-                                        .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
+                                        .expressiveGlassMorph(
+                                            isDark = isDark,
+                                            restRadius = topBarHeight / 2,
+                                            pressedRadius = 12.dp,
+                                            pressedScale = 0.90f,
+                                            alpha = 0.95f,
+                                            interactionSource = backBtnInteraction
+                                        ),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     androidx.compose.animation.AnimatedVisibility(
@@ -778,15 +816,12 @@ fun AppContent(
                                         enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) + scaleIn(initialScale = 0.4f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) + expandHorizontally(expandFrom = Alignment.Start, animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
                                         exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + scaleOut(targetScale = 0.75f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec())
                                     ) {
-                                        val backBtnInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                                         IconButton(
                                             onClick = {
                                                 handleTopBarBack()
                                             },
                                             interactionSource = backBtnInteraction,
-                                            modifier = Modifier
-                                                .size(topBarHeight)
-                                                .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 6.dp, pressedScale = 0.88f, interactionSource = backBtnInteraction)
+                                            modifier = Modifier.size(topBarHeight)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.ChevronRight,
@@ -923,8 +958,7 @@ fun AppContent(
                                             Box(
                                                 modifier = Modifier
                                                     .size(topBarHeight)
-                                                    .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 6.dp, pressedScale = 0.88f, interactionSource = gridBtnInteraction)
-                                                    .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
+                                                    .expressiveGlassMorph(isDark = isDark, restRadius = topBarHeight / 2, pressedRadius = 12.dp, pressedScale = 0.90f, alpha = 0.95f, interactionSource = gridBtnInteraction),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 IconButton(
@@ -953,8 +987,7 @@ fun AppContent(
                                             Box(
                                                 modifier = Modifier
                                                     .size(topBarHeight)
-                                                    .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 6.dp, pressedScale = 0.88f, interactionSource = searchBtnInteraction)
-                                                    .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
+                                                    .expressiveGlassMorph(isDark = isDark, restRadius = topBarHeight / 2, pressedRadius = 12.dp, pressedScale = 0.90f, alpha = 0.95f, interactionSource = searchBtnInteraction),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 IconButton(
@@ -983,8 +1016,7 @@ fun AppContent(
                                             Box(
                                                 modifier = Modifier
                                                     .size(topBarHeight)
-                                                    .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 6.dp, pressedScale = 0.88f, interactionSource = newsSettingsBtnInteraction)
-                                                    .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
+                                                    .expressiveGlassMorph(isDark = isDark, restRadius = topBarHeight / 2, pressedRadius = 12.dp, pressedScale = 0.90f, alpha = 0.95f, interactionSource = newsSettingsBtnInteraction),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 IconButton(

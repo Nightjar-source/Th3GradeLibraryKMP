@@ -5,7 +5,7 @@ android-minSdk = "24"
 android-targetSdk = "37"
 androidx-activityCompose = "1.13.0"
 compose = "1.13.0"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 coreSplashscreen = "1.2.0"
 multiplatform-nav3 = "1.2.0"
 multiplatform-lifecycle = "2.11.0"
@@ -20,6 +20,7 @@ androidxLifecycle = "2.11.1"
 datastore = "1.3.0"
 playServicesAds = "25.5.0"
 glance = "1.2.0"
+profileinstaller = "1.4.1"
 multiplatform-adaptive = "1.3.0"
 
 [libraries]
@@ -45,6 +46,7 @@ androidx-browser = { module = "androidx.browser:browser", version.ref = "android
 androidx-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 androidx-glance-material3 = { module = "androidx.glance:glance-material3", version.ref = "glance" }
 play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "playServicesAds" }
+androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
