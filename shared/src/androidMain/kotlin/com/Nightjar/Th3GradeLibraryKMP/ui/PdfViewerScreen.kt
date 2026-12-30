@@ -251,9 +251,15 @@ actual fun PdfViewerScreen(
                     pfd?.close()
                     return@LaunchedEffect
                 }
-                val renderer = PdfRenderer(pfd)
+                val renderer = try {
+                    PdfRenderer(pfd)
+                } catch (renderEx: Exception) {
+                    try { pfd?.close() } catch (_: Exception) {}
+                    throw renderEx
+                }
                 if (isDisposed) {
                     try { renderer.close() } catch (_: Exception) {}
+                    try { pfd?.close() } catch (_: Exception) {}
                 } else {
                     pdfRenderer = renderer
                 }
@@ -291,13 +297,29 @@ actual fun PdfViewerScreen(
                                     e.printStackTrace()
                                 }
                             }
+                            // Delete extracted temp PDF after closing renderer so storage never doubles across opens
+                            if (activeViewingBookId != bookId) {
+                                try {
+                                    if (fileToDelete != null && fileToDelete.exists()) {
+                                        fileToDelete.delete()
+                                    }
+                                } catch (_: Exception) {}
+                            }
                         } catch (e: Exception) {
                             e.printStackTrace()
                         }
                     }
+                } else if (activeViewingBookId != bookId) {
+                    CoroutineScope(Dispatchers.IO).launch {
+                        try {
+                            if (fileToDelete != null && fileToDelete.exists()) {
+                                fileToDelete.delete()
+                            }
+                        } catch (_: Exception) {}
+                    }
                 }
 
-                // Evict in-memory decoded bitmap cache for this book, keeping extracted file for instant re-opening
+                // Evict in-memory decoded bitmap cache for this book immediately
                 PdfBitmapCache.evictBook(bookId)
 
                 activity?.let { act ->

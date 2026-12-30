@@ -544,7 +544,7 @@ fun AppContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .nestedScroll(nestedScrollConnection)
-                        .oneUiReachability(enabled = page == "home" || page == "list" || page == "bookmarks", resetWhenDisabled = true, resetKey = page),
+                        .oneUiReachability(enabled = page != "pdf", resetWhenDisabled = true, resetKey = page),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     Box(
