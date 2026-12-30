@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -543,7 +544,7 @@ fun AppContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .nestedScroll(nestedScrollConnection)
-                        .oneUiReachability(enabled = page != "news" && page != "pdf", resetWhenDisabled = (page == "news")),
+                        .oneUiReachability(enabled = page == "home" || page == "list" || page == "bookmarks", resetWhenDisabled = true, resetKey = page),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     Box(
@@ -785,7 +786,7 @@ fun AppContent(
                                             interactionSource = backBtnInteraction,
                                             modifier = Modifier
                                                 .size(topBarHeight)
-                                                .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 10.dp, interactionSource = backBtnInteraction)
+                                                .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 6.dp, pressedScale = 0.88f, interactionSource = backBtnInteraction)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.ChevronRight,
@@ -922,7 +923,7 @@ fun AppContent(
                                             Box(
                                                 modifier = Modifier
                                                     .size(topBarHeight)
-                                                    .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 10.dp, pressedScale = 0.88f, interactionSource = gridBtnInteraction)
+                                                    .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 6.dp, pressedScale = 0.88f, interactionSource = gridBtnInteraction)
                                                     .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
                                                 contentAlignment = Alignment.Center
                                             ) {
@@ -952,7 +953,7 @@ fun AppContent(
                                             Box(
                                                 modifier = Modifier
                                                     .size(topBarHeight)
-                                                    .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 10.dp, pressedScale = 0.88f, interactionSource = searchBtnInteraction)
+                                                    .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 6.dp, pressedScale = 0.88f, interactionSource = searchBtnInteraction)
                                                     .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
                                                 contentAlignment = Alignment.Center
                                             ) {
@@ -982,7 +983,7 @@ fun AppContent(
                                             Box(
                                                 modifier = Modifier
                                                     .size(topBarHeight)
-                                                    .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 10.dp, pressedScale = 0.88f, interactionSource = newsSettingsBtnInteraction)
+                                                    .expressiveButtonMorph(restRadius = topBarHeight / 2, pressedRadius = 6.dp, pressedScale = 0.88f, interactionSource = newsSettingsBtnInteraction)
                                                     .liquidGlass(isDark, borderRadius = topBarHeight / 2, alpha = 0.95f),
                                                 contentAlignment = Alignment.Center
                                             ) {
@@ -1545,12 +1546,18 @@ fun AppContent(
                             .heightIn(max = 330.dp)
                             .weight(1f, fill = false)
                             .width(72.dp)
+                            .shadow(
+                                elevation = if (isDark) 12.dp else 10.dp,
+                                shape = RoundedCornerShape(36.dp),
+                                ambientColor = if (isDark) Color.Black.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.16f),
+                                spotColor = if (isDark) Color.Black.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.18f)
+                            )
+                            .liquidGlass(isDark, borderRadius = 36.dp, alpha = 0.92f)
                             .border(
                                 width = 1.dp,
-                                brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.05f))),
-                                shape = RoundedCornerShape(32.dp)
+                                brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.06f))),
+                                shape = RoundedCornerShape(36.dp)
                             )
-                            .liquidGlass(isDark, borderRadius = 32.dp, alpha = 0.90f)
                             .padding(vertical = 10.dp)
                     ) {
                         val contentHeight = maxHeight
@@ -1646,13 +1653,19 @@ fun AppContent(
                     Box(
                         modifier = Modifier
                             .size(72.dp)
+                            .shadow(
+                                elevation = if (isDark) 12.dp else 10.dp,
+                                shape = RoundedCornerShape(36.dp),
+                                ambientColor = if (isDark) Color.Black.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.16f),
+                                spotColor = if (isDark) Color.Black.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.18f)
+                            )
+                            .liquidGlass(isDark, borderRadius = 36.dp, alpha = 0.92f)
                             .border(
                                 width = 1.dp,
-                                brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.05f))),
-                                shape = RoundedCornerShape(32.dp)
+                                brush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.06f))),
+                                shape = RoundedCornerShape(36.dp)
                             )
-                            .liquidGlass(isDark, borderRadius = 32.dp, alpha = 0.90f)
-                            .clip(RoundedCornerShape(32.dp))
+                            .clip(RoundedCornerShape(36.dp))
                             .bounceClick {
                                 isDrawerOpen = !isDrawerOpen
                             },

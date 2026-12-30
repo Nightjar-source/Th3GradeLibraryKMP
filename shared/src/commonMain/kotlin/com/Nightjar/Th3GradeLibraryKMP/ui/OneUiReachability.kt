@@ -48,7 +48,8 @@ import kotlin.math.roundToInt
 @Composable
 fun Modifier.oneUiReachability(
     enabled: Boolean = true,
-    resetWhenDisabled: Boolean = true
+    resetWhenDisabled: Boolean = true,
+    resetKey: Any? = null
 ): Modifier {
     val density = LocalDensity.current
     var componentHeight by remember { mutableFloatStateOf(0f) }
@@ -73,11 +74,16 @@ fun Modifier.oneUiReachability(
         }
     }
 
-    // Only reset pulled offset when explicitly entering an excluded non-PDF screen (e.g. News)
-    LaunchedEffect(enabled, resetWhenDisabled) {
-        if (!enabled && resetWhenDisabled && overscrollOffset.value != 0f) {
-            snapJob?.cancel()
-            overscrollOffset.animateTo(0f, settleSpec)
+    // Always collapse smoothly back to 0f when switching screens (resetKey) or entering excluded screens (PDF, News)
+    LaunchedEffect(enabled, resetWhenDisabled, resetKey) {
+        if (overscrollOffset.value != 0f) {
+            if (!enabled && resetWhenDisabled) {
+                snapJob?.cancel()
+                overscrollOffset.snapTo(0f)
+            } else {
+                snapJob?.cancel()
+                overscrollOffset.animateTo(0f, settleSpec)
+            }
         }
     }
 
