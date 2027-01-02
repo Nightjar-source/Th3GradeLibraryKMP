@@ -146,7 +146,7 @@ actual fun PdfViewerScreen(
         }
     }
 
-    var controlsVisible by androidx.compose.runtime.mutableStateOf(true)
+    var controlsVisible by remember(item.id) { mutableStateOf(true) }
     var isCurrentPageTopLight by remember { mutableStateOf(!isAppDark) }
     var isCurrentPageBottomLight by remember { mutableStateOf(!isAppDark) }
     val pageLuminanceMap = remember { mutableStateMapOf<Int, Pair<Boolean, Boolean>>() }
@@ -427,14 +427,7 @@ actual fun PdfViewerScreen(
         animationSpec = spring(dampingRatio = 0.8f, stiffness = 320f)
     )
 
-    // Play the close exit when the screen is removed: slide-up + fadeOut with the app's
-    // smooth spring spec (same spec as the top-bar exit).
-    AnimatedVisibility(
-        visible = true,
-        enter = if (animatedVisibilityScope != null) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) + androidx.compose.animation.scaleIn(initialScale = 0.92f) else androidx.compose.animation.EnterTransition.None,
-        exit = readerCloseExit,
-        modifier = rootModifier
-    ) {
+    Box(modifier = rootModifier) {
         if (loadingError != null) {
             Column(
                 modifier = Modifier
@@ -582,6 +575,7 @@ actual fun PdfViewerScreen(
                                                 scrollDirection = orientation,
                                                 isAppDark = isAppDark,
                                                 onZoomChanged = { isZoomed = it },
+                                                onSingleTap = { controlsVisible = !controlsVisible },
                                                 onPageReady = {
                                                     if (pageIndex == pagerState.currentPage) {
                                                         isFirstPageReady = true
@@ -619,6 +613,7 @@ actual fun PdfViewerScreen(
                                                 scrollDirection = orientation,
                                                 isAppDark = isAppDark,
                                                 onZoomChanged = { isZoomed = it },
+                                                onSingleTap = { controlsVisible = !controlsVisible },
                                                 onPageReady = {
                                                     if (pageIndex == pagerState.currentPage) {
                                                         isFirstPageReady = true
@@ -664,11 +659,17 @@ actual fun PdfViewerScreen(
                             horizontalArrangement = Arrangement.Start,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            IconButton(
+                            com.Nightjar.Th3GradeLibraryKMP.theme.MorphingButton(
                                 onClick = onClose,
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f))
+                                modifier = Modifier.size(44.dp),
+                                restRadius = 22.dp,
+                                pressedRadius = 9.dp,
+                                pressedScale = 0.90f,
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.88f),
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                contentPadding = PaddingValues(0.dp),
+                                minWidth = 44.dp,
+                                minHeight = 44.dp
                             ) {
                                 Icon(Icons.Default.Close, contentDescription = "Close", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -683,33 +684,44 @@ actual fun PdfViewerScreen(
                                 modifier = Modifier.weight(1f).padding(horizontal = 16.dp)
                             )
 
-                            // Toolbar actions
+                            // Toolbar actions — unified M3 Expressive MorphingButton press feedback
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                // "Immersive / Hidden controls" toggle — hides everything (title bar, save, rotate, page selector, ads)
-                                IconButton(
-                                    onClick = { controlsVisible = !controlsVisible },
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(if (!controlsVisible) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f))
+                                // Hide controls toggle (eye off hides all chrome; floating eye pill restores it)
+                                com.Nightjar.Th3GradeLibraryKMP.theme.MorphingButton(
+                                    onClick = { controlsVisible = false },
+                                    modifier = Modifier.size(44.dp),
+                                    restRadius = 22.dp,
+                                    pressedRadius = 9.dp,
+                                    pressedScale = 0.90f,
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.88f),
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    contentPadding = PaddingValues(0.dp),
+                                    minWidth = 44.dp,
+                                    minHeight = 44.dp
                                 ) {
                                     Icon(
-                                        imageVector = if (controlsVisible) androidx.compose.material.icons.Icons.Default.VisibilityOff else androidx.compose.material.icons.Icons.Default.Visibility,
-                                        contentDescription = if (controlsVisible) "Hide controls" else "Show controls",
-                                        tint = if (controlsVisible) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSecondary
+                                        imageVector = Icons.Default.VisibilityOff,
+                                        contentDescription = "إخفاء الأشرطة",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
 
                                 val isPageSaved = isSaved(pagerState.currentPage)
-                                IconButton(
+                                com.Nightjar.Th3GradeLibraryKMP.theme.MorphingButton(
                                     onClick = { onToggleSave(pagerState.currentPage) },
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(if (isPageSaved) Color(0x33F59E0B) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f))
-                                        .bounceClick { onToggleSave(pagerState.currentPage) }
+                                    modifier = Modifier.size(44.dp),
+                                    restRadius = 22.dp,
+                                    pressedRadius = 9.dp,
+                                    pressedScale = 0.90f,
+                                    containerColor = if (isPageSaved) Color(0x33F59E0B) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.88f),
+                                    contentColor = if (isPageSaved) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    contentPadding = PaddingValues(0.dp),
+                                    minWidth = 44.dp,
+                                    minHeight = 44.dp
                                 ) {
                                     androidx.compose.animation.AnimatedContent(
                                         targetState = isPageSaved,
-                                        transitionSpec = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(300)) + androidx.compose.animation.scaleIn(initialScale = 0.5f) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300)) + androidx.compose.animation.scaleOut(targetScale = 0.5f) }
+                                        transitionSpec = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240)) + androidx.compose.animation.scaleIn(initialScale = 0.6f) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)) + androidx.compose.animation.scaleOut(targetScale = 0.6f) }
                                     ) { saved ->
                                         Icon(
                                             imageVector = if (saved) Icons.Default.Star else Icons.Default.StarBorder,
@@ -719,24 +731,25 @@ actual fun PdfViewerScreen(
                                     }
                                 }
 
-                                IconButton(
+                                com.Nightjar.Th3GradeLibraryKMP.theme.MorphingButton(
                                     onClick = {
                                         val newOrientation = if (orientation == "vertical") "horizontal" else "vertical"
                                         orientation = newOrientation
                                         com.Nightjar.Th3GradeLibraryKMP.network.SyncEngine.saveSettings(appSettings.copy(pdfScrollDirection = newOrientation))
                                     },
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.8f))
-                                        .bounceClick {
-                                            val newOrientation = if (orientation == "vertical") "horizontal" else "vertical"
-                                            orientation = newOrientation
-                                            com.Nightjar.Th3GradeLibraryKMP.network.SyncEngine.saveSettings(appSettings.copy(pdfScrollDirection = newOrientation))
-                                        }
+                                    modifier = Modifier.size(44.dp),
+                                    restRadius = 22.dp,
+                                    pressedRadius = 9.dp,
+                                    pressedScale = 0.90f,
+                                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.90f),
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    contentPadding = PaddingValues(0.dp),
+                                    minWidth = 44.dp,
+                                    minHeight = 44.dp
                                 ) {
                                     androidx.compose.animation.AnimatedContent(
                                         targetState = orientation,
-                                        transitionSpec = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(300)) + androidx.compose.animation.scaleIn(initialScale = 0.5f) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300)) + androidx.compose.animation.scaleOut(targetScale = 0.5f) }
+                                        transitionSpec = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240)) + androidx.compose.animation.scaleIn(initialScale = 0.6f) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)) + androidx.compose.animation.scaleOut(targetScale = 0.6f) }
                                     ) { currentOrientation ->
                                         Icon(
                                             imageVector = if (currentOrientation == "vertical") Icons.Default.SwapVert else Icons.Default.SwapHoriz,
@@ -749,6 +762,36 @@ actual fun PdfViewerScreen(
                         }
                     }
                 
+                    // Subtle floating pill to restore hidden reader controls with one tap
+                    AnimatedVisibility(
+                        visible = !isZoomed && !controlsVisible,
+                        enter = fadeIn(animationSpec = tween(220)) + scaleIn(initialScale = 0.8f),
+                        exit = fadeOut(animationSpec = tween(180)) + scaleOut(targetScale = 0.8f),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .windowInsetsPadding(WindowInsets.statusBars.add(WindowInsets.captionBar))
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        com.Nightjar.Th3GradeLibraryKMP.theme.MorphingButton(
+                            onClick = { controlsVisible = true },
+                            modifier = Modifier.size(44.dp),
+                            restRadius = 22.dp,
+                            pressedRadius = 9.dp,
+                            pressedScale = 0.90f,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f),
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            contentPadding = PaddingValues(0.dp),
+                            minWidth = 44.dp,
+                            minHeight = 44.dp
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Visibility,
+                                contentDescription = "إظهار الأشرطة",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
                     // Floating Page Indicator capsule at bottom center
                     AnimatedVisibility(
                         visible = !isZoomed && controlsVisible,
@@ -1098,6 +1141,7 @@ fun AndroidPdfPage(
     scrollDirection: String = "vertical",
     isAppDark: Boolean = false,
     onZoomChanged: (Boolean) -> Unit = {},
+    onSingleTap: () -> Unit = {},
     onPageReady: () -> Unit = {},
     onLuminanceCalculated: (isTopLight: Boolean, isBottomLight: Boolean) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
@@ -1258,6 +1302,7 @@ fun AndroidPdfPage(
                     )
                     .pointerInput(pageIndex) { // Key on pageIndex to reset input detector
                         detectTapGestures(
+                            onTap = { onSingleTap() },
                             onDoubleTap = {
                                 val targetScale = if (scale > 1.05f) 1f else 2.5f
                                 val targetOffsetX = 0f
