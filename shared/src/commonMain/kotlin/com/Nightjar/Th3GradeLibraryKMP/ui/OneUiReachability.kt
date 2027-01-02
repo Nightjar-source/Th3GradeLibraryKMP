@@ -60,8 +60,8 @@ fun Modifier.oneUiReachability(
 
     val settleSpec = remember {
         spring<Float>(
-            dampingRatio = 0.72f,
-            stiffness = 280f
+            dampingRatio = 0.74f,
+            stiffness = 290f
         )
     }
 
@@ -254,8 +254,8 @@ fun Modifier.liquidElasticOverscroll(
 
     val settleSpec = remember {
         spring<Float>(
-            dampingRatio = 0.70f,
-            stiffness = 260f
+            dampingRatio = 0.72f,
+            stiffness = 275f
         )
     }
 

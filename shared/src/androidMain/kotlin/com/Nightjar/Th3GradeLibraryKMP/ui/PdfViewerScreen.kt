@@ -360,9 +360,13 @@ actual fun PdfViewerScreen(
         isBookmarkDeletedOnExit -> 40.dp // Smooth Egg/Pill Capsule Morph on Deletion
         isFromBookmarksEffective -> 14.dp
         isGridMode -> 20.dp
-        else -> 28.dp
+        else -> 24.dp // Match LibraryScreen list card corner radius exactly
     }
-    val pdfCornerSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.Dp>()
+    // Liquid water-smooth corner morph spring synchronized with bounds transform
+    val pdfCornerSpec = spring<androidx.compose.ui.unit.Dp>(
+        dampingRatio = 0.80f,
+        stiffness = 260f
+    )
     val cornerRadius by if (animatedVisibilityScope != null) {
         animatedVisibilityScope.transition.animateDp(
             transitionSpec = { pdfCornerSpec },
@@ -387,9 +391,13 @@ actual fun PdfViewerScreen(
         else -> "card_${item.id}"
     }
 
-    val cardBoundsSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.geometry.Rect>()
-    val cardEnterEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    val cardExitEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    // Silky liquid expand/collapse spring like flowing water (no stiff snap at start/end)
+    val cardBoundsSpec = spring<androidx.compose.ui.geometry.Rect>(
+        dampingRatio = 0.82f,
+        stiffness = 270f
+    )
+    val cardEnterEffectsSpec = spring<Float>(dampingRatio = 0.90f, stiffness = 320f)
+    val cardExitEffectsSpec = spring<Float>(dampingRatio = 0.92f, stiffness = 360f)
     val sharedBoundsModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null && hasValidTarget) {
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
@@ -721,7 +729,7 @@ actual fun PdfViewerScreen(
                                 ) {
                                     androidx.compose.animation.AnimatedContent(
                                         targetState = isPageSaved,
-                                        transitionSpec = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240)) + androidx.compose.animation.scaleIn(initialScale = 0.6f) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)) + androidx.compose.animation.scaleOut(targetScale = 0.6f) }
+                                        transitionSpec = { (androidx.compose.animation.fadeIn(androidx.compose.animation.core.spring(stiffness = 500f)) + androidx.compose.animation.scaleIn(initialScale = 0.55f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 460f))) togetherWith (androidx.compose.animation.fadeOut(androidx.compose.animation.core.spring(stiffness = 600f)) + androidx.compose.animation.scaleOut(targetScale = 0.60f, animationSpec = androidx.compose.animation.core.spring(stiffness = 550f))) }
                                     ) { saved ->
                                         Icon(
                                             imageVector = if (saved) Icons.Default.Star else Icons.Default.StarBorder,
@@ -749,7 +757,7 @@ actual fun PdfViewerScreen(
                                 ) {
                                     androidx.compose.animation.AnimatedContent(
                                         targetState = orientation,
-                                        transitionSpec = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240)) + androidx.compose.animation.scaleIn(initialScale = 0.6f) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)) + androidx.compose.animation.scaleOut(targetScale = 0.6f) }
+                                        transitionSpec = { (androidx.compose.animation.fadeIn(androidx.compose.animation.core.spring(stiffness = 500f)) + androidx.compose.animation.scaleIn(initialScale = 0.55f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 460f))) togetherWith (androidx.compose.animation.fadeOut(androidx.compose.animation.core.spring(stiffness = 600f)) + androidx.compose.animation.scaleOut(targetScale = 0.60f, animationSpec = androidx.compose.animation.core.spring(stiffness = 550f))) }
                                     ) { currentOrientation ->
                                         Icon(
                                             imageVector = if (currentOrientation == "vertical") Icons.Default.SwapVert else Icons.Default.SwapHoriz,
