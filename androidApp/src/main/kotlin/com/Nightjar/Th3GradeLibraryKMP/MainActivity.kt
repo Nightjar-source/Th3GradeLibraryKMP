@@ -455,10 +455,21 @@ class MainActivity : ComponentActivity() {
                             .setIntent(shortcutIntent)
                             .build()
                         
-                        shortcutManager.requestPinShortcut(pinShortcutInfo, null)
-                        Toast.makeText(this@MainActivity, "تمت إضافة اختصار لـ ${item.title} بنجاح", Toast.LENGTH_SHORT).show()
+                        val accepted = shortcutManager.requestPinShortcut(pinShortcutInfo, null)
+                        if (accepted) {
+                            Toast.makeText(this@MainActivity, "تم إرسال طلب تثبيت اختصار لـ ${item.title}", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(this@MainActivity, "المشغّل رفض إظهار نافذة التثبيت — فعّل إذن اختصارات الشاشة الرئيسية من الإعدادات", Toast.LENGTH_LONG).show()
+                            try {
+                                val settingsIntent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                    data = android.net.Uri.fromParts("package", packageName, null)
+                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                                }
+                                startActivity(settingsIntent)
+                            } catch (_: Exception) {}
+                        }
                     } else {
-                        Toast.makeText(this@MainActivity, "إضافة الاختصارات غير مدعومة في جهازك", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@MainActivity, "مشغّل الشاشة الحالية لا يدعم تثبيت الاختصارات — أضف الودجت أو الاختصار من الشاشة الرئيسية", Toast.LENGTH_LONG).show()
                     }
                 } else {
                     Toast.makeText(this@MainActivity, "ميزة الاختصارات تحتاج أندرويد 8+", Toast.LENGTH_SHORT).show()
