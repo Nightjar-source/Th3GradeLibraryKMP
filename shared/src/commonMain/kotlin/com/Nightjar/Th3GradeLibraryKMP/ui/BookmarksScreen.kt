@@ -232,7 +232,11 @@ fun BookAccordionItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .clickable { onToggleExpand() }
+                .clickable {
+                    if (!TransitionTargetTracker.isTransitionActive) {
+                        onToggleExpand()
+                    }
+                }
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -383,7 +387,7 @@ fun BookAccordionItem(
                     val rowBoundsSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.geometry.Rect>()
                     val rowEnterEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
                     val rowExitEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-                    val rowSharedModifier = if (sharedTransitionScope != null && screenVisibilityScope != null) {
+                    val rowSharedModifier = if (sharedTransitionScope != null && screenVisibilityScope != null && isExpanded) {
                         with(sharedTransitionScope) {
                             Modifier.sharedBounds(
                                 sharedContentState = rememberSharedContentState(key = rowTargetKey),
@@ -415,13 +419,19 @@ fun BookAccordionItem(
                         visible = isVisible,
                         enter = expandVertically(
                             animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                            expandFrom = Alignment.Top,
+                            expandFrom = Alignment.CenterVertically,
                             clip = true
+                        ) + scaleIn(
+                            initialScale = 0.90f,
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
                         ) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                         exit = shrinkVertically(
                             animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                            shrinkTowards = Alignment.Top,
+                            shrinkTowards = Alignment.CenterVertically,
                             clip = true
+                        ) + scaleOut(
+                            targetScale = 0.84f,
+                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()
                         ) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
                     ) {
                         Row(

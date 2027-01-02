@@ -8,7 +8,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,23 +19,30 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
+import kotlin.math.abs
 
 /**
- * Unified Bidirectional Elastic Overscroll + Samsung One UI Reachability,
- * with synchronous frame-locked offset updates (`rawOffset`) so dragging down
- * and scrolling back up never races with a coroutine `snapTo` or clips content
- * into a blank gap mid-gesture.
+ * Silky hyperbolic rubber-band damping: responsive at first touch, then cushions
+ * smoothly instead of hitting a stiff wall.
+ */
+private fun liquidResistance(progress: Float, base: Float, falloff: Float): Float {
+    return (base / (1f + progress.coerceIn(0f, 1.5f) * falloff)).coerceIn(0.08f, base)
+}
+
+/**
+ * Unified Bidirectional Fluid Elastic Overscroll + Samsung One UI Reachability.
+ * Uses GPU-only `graphicsLayer { translationY }` and momentum-carrying springs
+ * (including `onPostFling` edge bounce) so dragging and flinging feel genuinely liquid.
  */
 @Composable
 fun Modifier.oneUiReachability(
@@ -52,7 +58,12 @@ fun Modifier.oneUiReachability(
     val scope = rememberCoroutineScope()
     var snapJob by remember { mutableStateOf<Job?>(null) }
 
-    val settleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val settleSpec = remember {
+        spring<Float>(
+            dampingRatio = 0.72f,
+            stiffness = 280f
+        )
+    }
 
     // Sync rawOffset whenever external Animatable changes (e.g. background tab reset)
     LaunchedEffect(overscrollOffset.value) {
@@ -61,7 +72,7 @@ fun Modifier.oneUiReachability(
         }
     }
 
-    // Collapse immediately when virtual keyboard appears
+    // Collapse smoothly when virtual keyboard appears
     val isImeVisible = WindowInsets.ime.getBottom(density) > 0
     LaunchedEffect(isImeVisible) {
         if (isImeVisible && rawOffset != 0f) {
@@ -70,7 +81,7 @@ fun Modifier.oneUiReachability(
             overscrollOffset.animateTo(
                 targetValue = 0f,
                 animationSpec = spring(
-                    dampingRatio = 0.85f,
+                    dampingRatio = 0.80f,
                     stiffness = Spring.StiffnessMedium
                 )
             ) { rawOffset = value }
@@ -100,9 +111,10 @@ fun Modifier.oneUiReachability(
         val calculated = if (componentHeight > 0f) componentHeight * 0.28f else 180.dp.toPx()
         calculated.coerceIn(140.dp.toPx(), 220.dp.toPx())
     }
-    val maxAllowedPull = maxRestingTarget * 1.35f
-    val maxBottomStretch = with(density) { 75.dp.toPx() }
+    val maxAllowedPull = maxRestingTarget * 1.45f
+    val maxBottomStretch = with(density) { 115.dp.toPx() }
     val reachabilityThreshold = maxRestingTarget * 0.45f
+    val maxFlingBounce = with(density) { 52.dp.toPx() }
 
     val nestedScrollConnection = remember(componentHeight, maxRestingTarget, isImeVisible, enabled, overscrollOffset) {
         object : NestedScrollConnection {
@@ -144,10 +156,10 @@ fun Modifier.oneUiReachability(
                 if (source == NestedScrollSource.UserInput && !isImeVisible) {
                     val current = rawOffset
 
-                    // 1. Top pull-down (Elastic Overscroll + Samsung One UI Reachability)
+                    // 1. Top pull-down (Fluid Liquid Overscroll + Samsung One UI Reachability)
                     if (delta > 0f) {
-                        val pullProgress = (current / maxAllowedPull).coerceIn(0f, 1f)
-                        val resistance = (0.55f * (1f - pullProgress * pullProgress)).coerceIn(0.12f, 0.55f)
+                        val pullProgress = (current / maxAllowedPull).coerceIn(0f, 1.5f)
+                        val resistance = liquidResistance(pullProgress, base = 0.62f, falloff = 2.2f)
                         val target = (current + delta * resistance).coerceAtMost(maxAllowedPull)
                         snapJob?.cancel()
                         rawOffset = target
@@ -155,8 +167,8 @@ fun Modifier.oneUiReachability(
                     }
                     // 2. Bottom stretch upwards when list reached the end
                     else if (delta < 0f && current <= 0f) {
-                        val stretchProgress = (-current / maxBottomStretch).coerceIn(0f, 1f)
-                        val resistance = (0.45f * (1f - stretchProgress * stretchProgress)).coerceIn(0.10f, 0.45f)
+                        val stretchProgress = (-current / maxBottomStretch).coerceIn(0f, 1.5f)
+                        val resistance = liquidResistance(stretchProgress, base = 0.58f, falloff = 2.4f)
                         val target = (current + delta * resistance).coerceAtLeast(-maxBottomStretch)
                         snapJob?.cancel()
                         rawOffset = target
@@ -180,20 +192,35 @@ fun Modifier.oneUiReachability(
                     overscrollOffset.snapTo(current)
                     overscrollOffset.animateTo(
                         targetValue = targetValue,
-                        animationSpec = spring(
-                            dampingRatio = 0.82f,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
+                        initialVelocity = (available.y * 0.30f).coerceIn(-1800f, 1800f),
+                        animationSpec = settleSpec
                     ) { rawOffset = value }
                     return available
                 } else if (current < 0f) {
                     overscrollOffset.snapTo(current)
                     overscrollOffset.animateTo(
                         targetValue = 0f,
-                        animationSpec = spring(
-                            dampingRatio = 0.80f,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
+                        initialVelocity = (available.y * 0.30f).coerceIn(-1800f, 1800f),
+                        animationSpec = settleSpec
+                    ) { rawOffset = value }
+                    return available
+                }
+                return Velocity.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                // Catch leftover fling momentum hitting the top/bottom boundary for a fluid bounce
+                if (!isImeVisible && rawOffset == 0f && abs(available.y) > 280f) {
+                    val bounceTarget = (available.y * 0.012f).coerceIn(-maxFlingBounce, maxFlingBounce)
+                    overscrollOffset.snapTo(0f)
+                    overscrollOffset.animateTo(
+                        targetValue = bounceTarget,
+                        initialVelocity = (available.y * 0.18f).coerceIn(-1400f, 1400f),
+                        animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f)
+                    ) { rawOffset = value }
+                    overscrollOffset.animateTo(
+                        targetValue = 0f,
+                        animationSpec = settleSpec
                     ) { rawOffset = value }
                     return available
                 }
@@ -205,5 +232,109 @@ fun Modifier.oneUiReachability(
     return this
         .onSizeChanged { componentHeight = it.height.toFloat() }
         .nestedScroll(nestedScrollConnection)
-        .offset { IntOffset(0, rawOffset.roundToInt()) }
+        .graphicsLayer { translationY = rawOffset }
+}
+
+/**
+ * Pure bidirectional liquid elastic overscroll for bottom sheets, modals, and inner scroll containers
+ * (without One UI half-screen resting lock).
+ */
+@Composable
+fun Modifier.liquidElasticOverscroll(
+    enabled: Boolean = true
+): Modifier {
+    if (!enabled) return this
+    val density = LocalDensity.current
+    val maxStretch = with(density) { 88.dp.toPx() }
+    val maxFlingBounce = with(density) { 36.dp.toPx() }
+    val overscrollOffset = remember { Animatable(0f) }
+    var rawOffset by remember { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
+    var snapJob by remember { mutableStateOf<Job?>(null) }
+
+    val settleSpec = remember {
+        spring<Float>(
+            dampingRatio = 0.70f,
+            stiffness = 260f
+        )
+    }
+
+    val connection = remember(maxStretch, maxFlingBounce) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput) {
+                    val current = rawOffset
+                    if (current > 0f && available.y < 0f) {
+                        val next = (current + available.y).coerceAtLeast(0f)
+                        val consumedY = next - current
+                        snapJob?.cancel()
+                        rawOffset = next
+                        return Offset(0f, consumedY)
+                    }
+                    if (current < 0f && available.y > 0f) {
+                        val next = (current + available.y).coerceAtMost(0f)
+                        val consumedY = next - current
+                        snapJob?.cancel()
+                        rawOffset = next
+                        return Offset(0f, consumedY)
+                    }
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                val delta = available.y
+                if (source == NestedScrollSource.UserInput && delta != 0f) {
+                    val current = rawOffset
+                    val progress = (abs(current) / maxStretch).coerceIn(0f, 1.5f)
+                    val resistance = liquidResistance(progress, base = 0.56f, falloff = 2.4f)
+                    val target = (current + delta * resistance).coerceIn(-maxStretch, maxStretch)
+                    snapJob?.cancel()
+                    rawOffset = target
+                    return Offset(0f, delta)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                val current = rawOffset
+                if (current != 0f) {
+                    overscrollOffset.snapTo(current)
+                    overscrollOffset.animateTo(
+                        targetValue = 0f,
+                        initialVelocity = (available.y * 0.25f).coerceIn(-1500f, 1500f),
+                        animationSpec = settleSpec
+                    ) { rawOffset = value }
+                    return available
+                }
+                return Velocity.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (rawOffset == 0f && abs(available.y) > 250f) {
+                    val bounceTarget = (available.y * 0.010f).coerceIn(-maxFlingBounce, maxFlingBounce)
+                    overscrollOffset.snapTo(0f)
+                    overscrollOffset.animateTo(
+                        targetValue = bounceTarget,
+                        initialVelocity = (available.y * 0.16f).coerceIn(-1200f, 1200f),
+                        animationSpec = spring(dampingRatio = 0.85f, stiffness = 400f)
+                    ) { rawOffset = value }
+                    overscrollOffset.animateTo(
+                        targetValue = 0f,
+                        animationSpec = settleSpec
+                    ) { rawOffset = value }
+                    return available
+                }
+                return Velocity.Zero
+            }
+        }
+    }
+
+    return this
+        .nestedScroll(connection)
+        .graphicsLayer { translationY = rawOffset }
 }

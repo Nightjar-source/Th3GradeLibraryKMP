@@ -5,7 +5,9 @@ package com.Nightjar.Th3GradeLibraryKMP.ui
 import com.Nightjar.Th3GradeLibraryKMP.theme.expressiveButtonMorph
 import com.Nightjar.Th3GradeLibraryKMP.theme.contrastingTextColor
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -174,6 +176,8 @@ fun AppSettingsModal(
                         .widthIn(max = 480.dp) // Responsive capsule for tablets/DeX
                         .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                        .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
+                        .padding(top = 12.dp)
                         .clickable(enabled = false) {}
                         .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerLow)
@@ -181,6 +185,7 @@ fun AppSettingsModal(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .liquidElasticOverscroll()
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp)
                     ) {
@@ -603,6 +608,8 @@ fun NewsSettingsModal(
                         .widthIn(max = 480.dp)
                         .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                        .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
+                        .padding(top = 12.dp)
                         .clickable(enabled = false) {}
                         .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerLow)
@@ -610,6 +617,7 @@ fun NewsSettingsModal(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .liquidElasticOverscroll()
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp)
                     ) {
@@ -678,8 +686,8 @@ fun NewsSettingsModal(
 
                     AnimatedVisibility(
                         visible = !batteryStateIgnored || !autoRevokeIgnored,
-                        enter = slideInVertically(initialOffsetY = { it / 8 }, animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f)) + fadeIn(animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f)),
-                        exit = slideOutVertically(targetOffsetY = { it / 8 }, animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f)) + fadeOut(animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f))
+                        enter = expandVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), expandFrom = Alignment.Top, clip = true) + fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
+                        exit = shrinkVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), shrinkTowards = Alignment.Top, clip = true) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec())
                     ) {
                         Card(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = SheetHorizontalInset),
@@ -710,8 +718,8 @@ fun NewsSettingsModal(
                                 
                                 AnimatedVisibility(
                                     visible = !batteryStateIgnored,
-                                    enter = slideInVertically(initialOffsetY = { it / 8 }, animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f)) + fadeIn(animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f)),
-                                    exit = slideOutVertically(targetOffsetY = { it / 8 }, animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f)) + fadeOut(animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f))
+                                    enter = expandVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), expandFrom = Alignment.Top, clip = true) + fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
+                                    exit = shrinkVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), shrinkTowards = Alignment.Top, clip = true) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec())
                                 ) {
                                     // تخطي الخمول
                                     Row(
@@ -740,8 +748,8 @@ fun NewsSettingsModal(
                                 
                                 AnimatedVisibility(
                                     visible = !batteryStateIgnored && !autoRevokeIgnored,
-                                    enter = slideInVertically(initialOffsetY = { it / 8 }, animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f)) + fadeIn(animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f)),
-                                    exit = slideOutVertically(targetOffsetY = { it / 8 }, animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f)) + fadeOut(animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f))
+                                    enter = expandVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), expandFrom = Alignment.Top, clip = true) + fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
+                                    exit = shrinkVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), shrinkTowards = Alignment.Top, clip = true) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec())
                                 ) {
                                     Column {
                                         Spacer(modifier = Modifier.height(8.dp))
@@ -752,8 +760,8 @@ fun NewsSettingsModal(
                                 
                                 AnimatedVisibility(
                                     visible = !autoRevokeIgnored,
-                                    enter = slideInVertically(initialOffsetY = { it / 8 }, animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f)) + fadeIn(animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f)),
-                                    exit = slideOutVertically(targetOffsetY = { it / 8 }, animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f)) + fadeOut(animationSpec = spring(dampingRatio = 0.85f, stiffness = 320f))
+                                    enter = expandVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), expandFrom = Alignment.Top, clip = true) + fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
+                                    exit = shrinkVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), shrinkTowards = Alignment.Top, clip = true) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec())
                                 ) {
                                     // منع السبات
                                     Row(

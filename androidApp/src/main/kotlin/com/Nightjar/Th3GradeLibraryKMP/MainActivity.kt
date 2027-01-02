@@ -779,19 +779,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= TRIM_MEMORY_UI_HIDDEN) {
-            try {
-                // UI is completely hidden. Drop transient in-memory bitmap allocations.
-                com.Nightjar.Th3GradeLibraryKMP.ui.PdfBitmapCache.cache.evictAll()
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        } else if (level >= TRIM_MEMORY_BACKGROUND) {
+        if (level >= TRIM_MEMORY_BACKGROUND) {
             try {
                 com.Nightjar.Th3GradeLibraryKMP.ui.PdfBitmapCache.cache.evictAll()
                 coil3.SingletonImageLoader.get(this).let { loader ->
                     loader.memoryCache?.clear()
                 }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        } else if (level >= TRIM_MEMORY_UI_HIDDEN) {
+            try {
+                // UI is completely hidden. Drop transient in-memory bitmap allocations.
+                com.Nightjar.Th3GradeLibraryKMP.ui.PdfBitmapCache.cache.evictAll()
             } catch (e: Exception) {
                 e.printStackTrace()
             }
