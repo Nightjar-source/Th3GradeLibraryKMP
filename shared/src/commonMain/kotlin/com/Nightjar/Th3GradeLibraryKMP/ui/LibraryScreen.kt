@@ -313,17 +313,22 @@ fun CategoryMenuCard(
     val isReturningFromPdf = LocalIsReturningFromPdf.current
     val screenKey = LocalScreenEntranceKey.current
 
-    var isCardVisible by remember(screenKey) { mutableStateOf(isReturningFromPdf) }
+    val skipEntrance = isReturningFromPdf || isLowEnd
+    var isCardVisible by remember(screenKey) { mutableStateOf(skipEntrance) }
     LaunchedEffect(screenKey) {
         isCardVisible = true
     }
     val cardProgress by animateFloatAsState(
         targetValue = if (isCardVisible) 1f else 0f,
-        animationSpec = tween(
-            durationMillis = 500,
-            delayMillis = if (isReturningFromPdf) 0 else index * 90,
-            easing = androidx.compose.animation.core.CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
-        ),
+        animationSpec = if (skipEntrance) {
+            androidx.compose.animation.core.snap()
+        } else {
+            tween(
+                durationMillis = 360,
+                delayMillis = index * 55,
+                easing = androidx.compose.animation.core.CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+            )
+        },
         label = "categoryCardProgress_$index"
     )
 
@@ -369,13 +374,13 @@ fun CategoryMenuCard(
             .fillMaxWidth()
             .then(if (isWide) Modifier.aspectRatio(1.6f) else Modifier.height(190.dp))
             .graphicsLayer {
-                translationY = (1f - cardProgress) * slideOffsetPx
-                alpha = if (isReturningFromPdf) 1f else (0.85f + 0.15f * cardProgress)
-                val s = 0.98f + 0.02f * cardProgress
-                scaleX = s
-                scaleY = s
-                ambientShadowColor = Color.Black.copy(alpha = 0.5f)
-                spotShadowColor = Color.Black.copy(alpha = 0.5f)
+                if (!skipEntrance) {
+                    translationY = (1f - cardProgress) * slideOffsetPx
+                    alpha = 0.88f + 0.12f * cardProgress
+                    val sc = 0.97f + 0.03f * cardProgress
+                    scaleX = sc
+                    scaleY = sc
+                }
             }
             .clip(RoundedCornerShape(32.dp)),
         shape = RoundedCornerShape(32.dp)
@@ -525,9 +530,8 @@ fun LazyGridItemScope.ContentCard(
 
     val coverBoundsModifier = Modifier
 
-    val contentSizeModifier = if (!isReturningFromPdf && !isThisCardTarget) {
-        Modifier.animateContentSize(animationSpec = cardSizeSpec)
-    } else Modifier
+    // Avoid double layout animation alongside AnimatedContent's SizeTransform (fixes low-end jank)
+    val contentSizeModifier = Modifier
 
     Box(
         modifier = modifier
@@ -550,7 +554,7 @@ fun LazyGridItemScope.ContentCard(
                 (fadeIn(animationSpec = cardEnterEffectsSpec) togetherWith
                  fadeOut(animationSpec = cardExitEffectsSpec))
                     .using(SizeTransform(clip = false, sizeAnimationSpec = { _, _ ->
-                        spring(dampingRatio = 0.82f, stiffness = 280f)
+                        spring(dampingRatio = 0.78f, stiffness = 340f)
                     }))
             },
             label = "card_grid_list_morph"
